@@ -533,16 +533,18 @@
                                 <option value="不具合報告">不具合報告</option>
                             </select>
                         </label>
-                        <label class="auth-field">
+                        <div class="auth-field">
                             <span>評価</span>
-                            <select id="fb-rating" class="auth-input">
-                                <option value="5">★★★★★ (5)</option>
-                                <option value="4">★★★★ (4)</option>
-                                <option value="3">★★★ (3)</option>
-                                <option value="2">★★ (2)</option>
-                                <option value="1">★ (1)</option>
-                            </select>
-                        </label>
+                            <div class="feedback-stars" id="fb-star-group" role="radiogroup" aria-label="評価">
+                                <button type="button" class="feedback-star-btn is-active" data-value="1" aria-label="1つ星">★</button>
+                                <button type="button" class="feedback-star-btn is-active" data-value="2" aria-label="2つ星">★</button>
+                                <button type="button" class="feedback-star-btn is-active" data-value="3" aria-label="3つ星">★</button>
+                                <button type="button" class="feedback-star-btn is-active" data-value="4" aria-label="4つ星">★</button>
+                                <button type="button" class="feedback-star-btn is-active" data-value="5" aria-label="5つ星">★</button>
+                                <span id="fb-star-label" class="feedback-star-label">5 / 5</span>
+                            </div>
+                            <input type="hidden" id="fb-rating" value="5">
+                        </div>
                         <label class="auth-field">
                             <span>メッセージ</span>
                             <textarea id="fb-message" class="auth-input" rows="4" placeholder="感想やほしい機能を書いてください" required></textarea>
@@ -631,6 +633,33 @@
                 listEl.textContent = '通信エラーが発生しました';
             }
         } else {
+            const ratingInput = overlay.querySelector('#fb-rating');
+            const starLabel = overlay.querySelector('#fb-star-label');
+            const starButtons = overlay.querySelectorAll('.feedback-star-btn');
+
+            const renderStars = (val) => {
+                starButtons.forEach((btn) => {
+                    btn.classList.toggle('is-active', Number(btn.dataset.value) <= val);
+                });
+                starLabel.textContent = `${val} / 5`;
+            };
+
+            starButtons.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const val = Number(btn.dataset.value);
+                    ratingInput.value = String(val);
+                    renderStars(val);
+                });
+                btn.addEventListener('mouseenter', () => {
+                    renderStars(Number(btn.dataset.value));
+                });
+            });
+
+            const starGroup = overlay.querySelector('#fb-star-group');
+            starGroup.addEventListener('mouseleave', () => {
+                renderStars(Number(ratingInput.value));
+            });
+
             const form = overlay.querySelector('#fb-send-form');
             const submitBtn = overlay.querySelector('#fb-submit-btn');
             const errEl = overlay.querySelector('#fb-error-msg');
@@ -644,7 +673,7 @@
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             category: overlay.querySelector('#fb-category').value,
-                            rating: Number(overlay.querySelector('#fb-rating').value),
+                            rating: Number(ratingInput.value),
                             message: overlay.querySelector('#fb-message').value
                         })
                     });
