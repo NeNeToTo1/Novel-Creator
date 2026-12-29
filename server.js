@@ -133,7 +133,20 @@ db.exec(`
     )
 `);
 
+db.exec(`
+    CREATE TABLE IF NOT EXISTS feedbacks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        username TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT '評価・感想',
+        rating INTEGER,
+        message TEXT NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+`);
+
 const SESSION_COOKIE = 'nc_session';
+const FEEDBACK_ADMIN_USERNAME = 'ねねとと';
 
 function setSessionCookie(res, token, maxAgeSec) {
     const secure = IS_PROD ? '; Secure' : '';
@@ -1318,6 +1331,68 @@ app.post('/api/backup/import', requireAuth, (req, res) => {
     } catch (error) {
         console.error('バックアップ読み込みエラー:', error);
         res.status(500).json({ error: 'バックアップの読み込みに失敗しました' });
+    }
+});
+
+app.post('/api/feedback', requireAuth, (req, res) => {
+    try {
+        const category = typeof req.body.category === 'string' && req.body.category.trim()
+            ? req.body.category.trim().slice(0, 30)
+            : '評価・感想';
+        const rawRating = Number(req.body.rating);
+        const rating = Number.isInteger(rawRating) && rawRating >= 1 && rawRating <= 5 ? rawRating : null;
+        const message = typeof req.body.message === 'string' ? req.body.message.trim().slice(0, 1000) : '';
+
+        if (!message) {
+            return res.status(400).json({ error: 'メッセージを入力してください' });
+        }
+
+        const info = db.prepare(`
+            INSERT INTO feedbacks (user_id, username, category, rating, message)
+            VALUES (?, ?, ?, ?, ?)
+        `).run(req.user.id, req.user.username, category, rating, message);
+
+        res.status(201).json({ success: true, id: Number(info.lastInsertRowid) });
+    } catch (error) {
+        console.error('フィードバック送信エラー:', error);
+        res.status(500).json({ error: '送信に失敗しました' });
+    }
+});
+
+app.get('/api/feedback', requireAuth, (req, res) => {
+    try {
+        if (req.user.username !== FEEDBACK_ADMIN_USERNAME) {
+            return res.status(403).json({ error: '閲覧する権限がありません' });
+        }
+
+        const rows = db.prepare(`
+            SELECT id, username, category, rating, message, created_at
+            FROM feedbacks
+            ORDER BY id DESC
+        `).all();
+
+        res.json({ feedbacks: rows });
+    } catch (error) {
+        console.error('フィードバック取得エラー:', error);
+        res.status(500).json({ error: '取得に失敗しました' });
+    }
+});
+
+app.delete('/api/feedback/:id', requireAuth, (req, res) => {
+    try {
+        if (req.user.username !== FEEDBACK_ADMIN_USERNAME) {
+            return res.status(403).json({ error: '削除する権限がありません' });
+        }
+
+        const info = db.prepare('DELETE FROM feedbacks WHERE id = ?').run(req.params.id);
+        if (info.changes === 0) {
+            return res.status(404).json({ error: '対象のフィードバックが見つかりません' });
+        }
+
+        res.json({ success: true });
+    } catch (error) {
+        console.error('フィードバック削除エラー:', error);
+        res.status(500).json({ error: '削除に失敗しました' });
     }
 });
 
