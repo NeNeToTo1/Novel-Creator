@@ -9,6 +9,8 @@
     let customRedoHandler = null;
     let currentUser = null;
 
+    const FEEDBACK_ADMIN_USERNAME = 'ねねとと';
+
     const APP_PAGES = [
         { key: 'main', label: '作品一覧', shortcut: 'Alt + 0', digit: '0', url: '/main/main.html' },
         { key: 'home', label: 'Home', shortcut: 'Alt + 1', digit: '1', url: '/home/home.html' },
@@ -237,7 +239,7 @@
 
     function setOverlayOpen(el, open) {
         if (!el) return;
-        if ('hidden' in el && el.id === 'app-auth-modal') {
+        if ('hidden' in el && (el.id === 'app-auth-modal' || el.id === 'app-feedback-modal')) {
             el.hidden = !open;
         } else {
             el.style.display = open ? 'flex' : 'none';
@@ -259,6 +261,18 @@
         const userEl = document.getElementById('header-auth-user');
         const loginBtn = document.getElementById('header-auth-login-btn');
         const logoutBtn = document.getElementById('header-auth-logout-btn');
+        const fbBtn = document.getElementById('header-feedback-btn');
+        const fbLabel = document.getElementById('header-feedback-btn-label');
+
+        if (fbBtn && fbLabel) {
+            if (currentUser && currentUser.username) {
+                fbLabel.textContent = currentUser.username === FEEDBACK_ADMIN_USERNAME ? '受信箱' : 'フィードバック';
+                fbBtn.hidden = false;
+            } else {
+                fbBtn.hidden = true;
+            }
+        }
+
         if (!loginBtn || !logoutBtn || !userEl) return;
 
         if (currentUser && currentUser.username) {
@@ -474,6 +488,179 @@
         document.dispatchEvent(new CustomEvent('app:auth-changed', { detail: { user: null } }));
         if (!isPublicPage()) {
             openAuthModal('login', true);
+        }
+    }
+
+    async function openFeedbackModal() {
+        if (!currentUser || !currentUser.username) {
+            openAuthModal('login', false);
+            return;
+        }
+
+        const isAdmin = currentUser.username === FEEDBACK_ADMIN_USERNAME;
+        let overlay = document.getElementById('app-feedback-modal');
+        if (overlay) {
+            overlay.remove();
+        }
+
+        overlay = document.createElement('div');
+        overlay.id = 'app-feedback-modal';
+        overlay.className = 'auth-modal-overlay';
+
+        if (isAdmin) {
+            overlay.innerHTML = `
+                <div class="auth-modal-card feedback-modal-card">
+                    <div class="auth-modal-header">
+                        <h3>フィードバック受信箱</h3>
+                        <button type="button" id="fb-modal-close-btn" class="auth-modal-close" aria-label="閉じる">✕</button>
+                    </div>
+                    <div id="fb-inbox-list" class="feedback-list">読み込み中...</div>
+                </div>
+            `;
+        } else {
+            overlay.innerHTML = `
+                <div class="auth-modal-card feedback-modal-card">
+                    <div class="auth-modal-header">
+                        <h3>フィードバックを送る</h3>
+                        <button type="button" id="fb-modal-close-btn" class="auth-modal-close" aria-label="閉じる">✕</button>
+                    </div>
+                    <form id="fb-send-form" style="display:flex;flex-direction:column;gap:10px;">
+                        <label class="auth-field">
+                            <span>種類</span>
+                            <select id="fb-category" class="auth-input">
+                                <option value="評価・感想">評価・感想</option>
+                                <option value="機能の要望">こういう機能がほしい</option>
+                                <option value="不具合報告">不具合報告</option>
+                            </select>
+                        </label>
+                        <label class="auth-field">
+                            <span>評価</span>
+                            <select id="fb-rating" class="auth-input">
+                                <option value="5">★★★★★ (5)</option>
+                                <option value="4">★★★★ (4)</option>
+                                <option value="3">★★★ (3)</option>
+                                <option value="2">★★ (2)</option>
+                                <option value="1">★ (1)</option>
+                            </select>
+                        </label>
+                        <label class="auth-field">
+                            <span>メッセージ</span>
+                            <textarea id="fb-message" class="auth-input" rows="4" placeholder="感想やほしい機能を書いてください" required></textarea>
+                        </label>
+                        <p id="fb-error-msg" class="auth-error"></p>
+                        <button type="submit" id="fb-submit-btn" class="auth-submit-btn">送信する</button>
+                    </form>
+                </div>
+            `;
+        }
+
+        document.body.appendChild(overlay);
+
+        const closeBtn = overlay.querySelector('#fb-modal-close-btn');
+        closeBtn.addEventListener('click', () => setOverlayOpen(overlay, false));
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) setOverlayOpen(overlay, false);
+        });
+
+        if (isAdmin) {
+            const listEl = overlay.querySelector('#fb-inbox-list');
+            try {
+                const res = await fetch('/api/feedback');
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    listEl.textContent = data.error || '読み込みに失敗しました';
+                    return;
+                }
+                const items = Array.isArray(data.feedbacks) ? data.feedbacks : [];
+                if (items.length === 0) {
+                    listEl.textContent = 'まだフィードバックはありません。';
+                    return;
+                }
+                listEl.innerHTML = '';
+                items.forEach((fb) => {
+                    const card = document.createElement('div');
+                    card.className = 'feedback-item';
+
+                    const header = document.createElement('div');
+                    header.className = 'feedback-item-header';
+
+                    const meta = document.createElement('div');
+                    meta.className = 'feedback-item-meta';
+
+                    const userSpan = document.createElement('strong');
+                    userSpan.style.color = 'var(--text-main)';
+                    userSpan.textContent = fb.username;
+
+                    const catSpan = document.createElement('span');
+                    catSpan.className = 'feedback-badge';
+                    catSpan.textContent = fb.category;
+
+                    const rateSpan = document.createElement('span');
+                    rateSpan.textContent = fb.rating ? `★${fb.rating}` : '';
+
+                    const dateSpan = document.createElement('span');
+                    dateSpan.textContent = fb.created_at || '';
+
+                    meta.append(userSpan, catSpan, rateSpan, dateSpan);
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'feedback-delete-btn';
+                    delBtn.textContent = '削除';
+                    delBtn.addEventListener('click', async () => {
+                        const delRes = await fetch(`/api/feedback/${encodeURIComponent(fb.id)}`, { method: 'DELETE' });
+                        if (delRes.ok) {
+                            card.remove();
+                            if (listEl.children.length === 0) {
+                                listEl.textContent = 'まだフィードバックはありません。';
+                            }
+                            showShortcutToast('フィードバックを削除しました');
+                        }
+                    });
+
+                    header.append(meta, delBtn);
+
+                    const body = document.createElement('p');
+                    body.className = 'feedback-item-message';
+                    body.textContent = fb.message;
+
+                    card.append(header, body);
+                    listEl.appendChild(card);
+                });
+            } catch (_) {
+                listEl.textContent = '通信エラーが発生しました';
+            }
+        } else {
+            const form = overlay.querySelector('#fb-send-form');
+            const submitBtn = overlay.querySelector('#fb-submit-btn');
+            const errEl = overlay.querySelector('#fb-error-msg');
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                errEl.textContent = '';
+                submitBtn.disabled = true;
+                try {
+                    const res = await fetch('/api/feedback', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            category: overlay.querySelector('#fb-category').value,
+                            rating: Number(overlay.querySelector('#fb-rating').value),
+                            message: overlay.querySelector('#fb-message').value
+                        })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        errEl.textContent = data.error || '送信に失敗しました';
+                        return;
+                    }
+                    setOverlayOpen(overlay, false);
+                    showShortcutToast('フィードバックを送信しました');
+                } catch (_) {
+                    errEl.textContent = '通信エラーが発生しました';
+                } finally {
+                    submitBtn.disabled = false;
+                }
+            });
         }
     }
 
@@ -798,6 +985,10 @@
     }
 
     document.addEventListener('click', (e) => {
+        if (e.target.closest('#header-feedback-btn')) {
+            openFeedbackModal();
+            return;
+        }
         if (e.target.closest('#header-shortcut-btn')) {
             toggleShortcutHelpModal();
             return;
@@ -824,6 +1015,13 @@
                 if (!authModal._required) {
                     setOverlayOpen(authModal, false);
                 }
+                return;
+            }
+            const fbModal = document.getElementById('app-feedback-modal');
+            if (isOverlayOpen(fbModal)) {
+                e.preventDefault();
+                e.stopPropagation();
+                setOverlayOpen(fbModal, false);
                 return;
             }
             const helpModal = document.getElementById('app-shortcut-help-modal');
@@ -854,9 +1052,10 @@
             return;
         }
 
+        const fbModal = document.getElementById('app-feedback-modal');
         const helpModal = document.getElementById('app-shortcut-help-modal');
         const qsModal = document.getElementById('app-quick-switch-modal');
-        if (isOverlayOpen(helpModal) || isOverlayOpen(qsModal)) {
+        if (isOverlayOpen(fbModal) || isOverlayOpen(helpModal) || isOverlayOpen(qsModal)) {
             return;
         }
 
@@ -1038,7 +1237,7 @@
                 ctx.drawImage(img, 0, 0, width, height);
 
                 let result = canvas.toDataURL(mimeType, quality);
-                
+
                 if (mimeType === 'image/webp' && !result.startsWith('data:image/webp')) {
                     result = canvas.toDataURL('image/jpeg', quality);
                 }
@@ -1102,7 +1301,8 @@
         isGlobalModalOpen() {
             return isOverlayOpen(document.getElementById('app-shortcut-help-modal'))
                 || isOverlayOpen(document.getElementById('app-quick-switch-modal'))
-                || isOverlayOpen(document.getElementById('app-auth-modal'));
+                || isOverlayOpen(document.getElementById('app-auth-modal'))
+                || isOverlayOpen(document.getElementById('app-feedback-modal'));
         },
 
         getTitleGradient(baseHex = '#9D4EDD') {
