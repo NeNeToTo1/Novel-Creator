@@ -539,3 +539,75 @@ header {
 .app-tag-chip-remove:hover {
     color: #fca5a5;
 }
+
+.feedback-modal-card {
+    max-width: 460px;
+}
+
+.feedback-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 55vh;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.feedback-item {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-main);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.feedback-item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--text-sub);
+}
+
+.feedback-item-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.feedback-badge {
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--accent-tint);
+    border: 1px solid var(--border-light);
+    color: var(--accent-hover);
+    font-size: 11px;
+}
+
+.feedback-item-message {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-main);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.feedback-delete-btn {
+    border: 1px solid var(--border-light);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-sub);
+    font-size: 11px;
+    padding: 2px 7px;
+    cursor: pointer;
+}
+
+.feedback-delete-btn:hover {
+    color: #fca5a5;
+    border-color: #fca5a5;
+}
