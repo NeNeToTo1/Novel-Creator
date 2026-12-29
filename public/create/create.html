@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Novel Creator - Create</title>
+
+    <link rel="stylesheet" href="/components/components.css">
+    <link rel="stylesheet" href="create.css">
+    <link rel="stylesheet" href="script-importer.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&family=Noto+Sans+JP:wght@400;700&family=Noto+Serif+JP:wght@700&family=Zen+Old+Mincho:wght@400;700&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+    <div id="container">
+        <div id="header-slot"></div>
+
+        <div id="main-container">
+            <div id="sidebar-slot"></div>
+
+            <aside id="area2">
+                <div class="pane-header">
+                    <h2 class="pane-title">構成データ</h2>
+                    <div style="display:flex;gap:4px;">
+                        <button type="button" id="open-importer-btn" class="mini-btn">📥 取込</button>
+                        <button type="button" id="add-chapter-btn" class="mini-btn">＋ 章</button>
+                    </div>
+                </div>
+
+                <div class="tree-search-box">
+                    <input type="search" id="tree-search-input" placeholder="名前・セリフで検索...">
+                </div>
+
+                <div id="data-content" class="custom-scroll"></div>
+            </aside>
+
+            <section id="area3">
+                <div class="pane-header">
+                    <h2 class="pane-title">プレビュー</h2>
+                    <span class="pane-sub" id="preview-chapter-name">第一章</span>
+                </div>
+
+                <div class="preview-stage" id="preview-stage">
+                    <div class="pv-bg-layer" id="pv-bg-layer"></div>
+
+                    <div class="title-page-preview" id="preview-title-page" hidden>
+                        <span class="tp-sub-tag" id="tp-genre">NOVEL</span>
+                        <h1 id="tp-title">作品タイトル</h1>
+                        <p class="tp-subtitle" id="tp-subtitle"></p>
+                        <span class="tp-author" id="tp-author">著者名</span>
+                        <button type="button" class="tp-start-btn" id="tp-start-btn">物語を読む</button>
+                    </div>
+
+                    <div class="preview-fixed-header" id="preview-fixed-header">
+                        <div class="pv-header-center-wrap" id="pv-chapter-dropdown-wrap">
+                            <button type="button" class="pv-chapter-trigger" id="pv-chapter-trigger">
+                                <span class="pv-novel-title" id="pv-novel-title">作品タイトル</span>
+                                <span class="pv-ep-title-row">
+                                    <span class="pv-ep-title" id="pv-ep-title">第一章</span>
+                                    <span class="pv-ep-caret">▾</span>
+                                </span>
+                            </button>
+
+                            <div class="pv-chapter-dropdown hidden-scroll" id="pv-chapter-dropdown" hidden></div>
+                        </div>
+
+                        <button type="button" class="pv-menu-btn" id="pv-menu-btn">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </button>
+                    </div>
+
+                    <div class="pv-sidebar-menu hidden-scroll" id="pv-sidebar-menu">
+                        <div class="pv-menu-toggle expanded" id="pv-profiles-toggle">
+                            <span>プロフィール</span>
+                            <span class="ui-arrow">▶</span>
+                        </div>
+                        <div class="pv-menu-list hidden-scroll" id="pv-profile-list"></div>
+                    </div>
+
+                    <div class="chat-stream hidden-scroll" id="chat-preview-stream"></div>
+
+                    <div class="cutin-overlay" id="preview-cutin-overlay" hidden>
+                        <div class="introduce-cutin" id="preview-cutin-canvas">
+                            <div class="introduce-close-mark" aria-hidden="true"></div>
+                            <div class="introduce-bg-mark" id="cutin-bg-mark"></div>
+                            <div class="introduce-char-box">
+                                <div class="introduce-char-img-slot" id="cutin-avatar-slot">
+                                    <span>主</span>
+                                </div>
+                                <div class="introduce-text-group">
+                                    <span class="introduce-title" id="cutin-title-tag">肩書き</span>
+                                    <span class="introduce-name" id="cutin-name">主人公</span>
+                                    <span class="introduce-alias" id="cutin-alias">役割</span>
+                                    <div class="introduce" id="cutin-profile-grid"></div>
+                                </div>
+                            </div>
+                            <div class="introduce-skills-detail hidden-scroll" id="cutin-custom-sections"></div>
+                            <div class="introduce-footer">画面をタップして閉じる</div>
+                        </div>
+                    </div>
+
+                    <div class="illust-overlay" id="preview-illust-overlay" hidden>
+                        <div class="introduce-close-mark" aria-hidden="true"></div>
+                        <img class="illust-full-img" id="preview-illust-img" src="" alt="">
+                        <div class="illust-caption" id="preview-illust-caption" hidden></div>
+                        <div class="introduce-footer">画面をタップして閉じる</div>
+                    </div>
+
+                    <div class="pv-avatar-zoom-modal" id="pv-avatar-zoom-modal" hidden>
+                        <div class="pv-avatar-zoom-circle" id="pv-avatar-zoom-circle"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="area4">
+                <div class="pane-header" id="chapter-edit-header">
+                    <div class="chapter-title-edit">
+                        <span class="chapter-badge" id="chapter-number-badge">第1話</span>
+                        <input type="text" id="input-chapter-title" value="第一章" placeholder="章の名前">
+                    </div>
+
+                    <div class="chapter-header-actions">
+                        <button type="button" id="undo-btn" class="mini-btn" disabled>↶</button>
+                        <button type="button" id="redo-btn" class="mini-btn" disabled>↷</button>
+
+                        <div class="move-chapter-wrap" id="move-chapter-wrap">
+                            <button type="button" id="move-chapter-btn" class="mini-btn">⇄ 移動</button>
+                            <div class="move-chapter-popover" id="move-chapter-popover" hidden>
+                                <div class="popover-title">移動先</div>
+                                <select id="select-move-target" class="control-select"
+                                    style="width: 100%; max-width: none;"></select>
+                                <div class="popover-actions">
+                                    <button type="button" id="cancel-move-chapter-btn" class="mini-btn">キャンセル</button>
+                                    <button type="button" id="confirm-move-chapter-btn"
+                                        class="mini-btn accent">移動</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="button" id="delete-chapter-btn" class="mini-btn danger">削除</button>
+                    </div>
+                </div>
+
+                <div class="title-screen-editor" id="title-screen-editor" hidden>
+                    <div class="title-editor-card">
+                        <h3>タイトル画面</h3>
+                        <div class="title-meta-summary" id="title-meta-summary"></div>
+                        <div class="title-editor-actions">
+                            <button type="button" id="edit-title-home-btn" class="mini-btn">編集</button>
+                            <button type="button" id="go-first-chapter-btn" class="mini-btn">第一章へ →</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chapter-editor-body" id="chapter-editor-body">
+                    <div class="branch-breadcrumb-bar" id="branch-breadcrumb-bar" hidden>
+                        <button type="button" id="branch-back-btn" class="mini-btn">← 戻る</button>
+                        <div class="branch-breadcrumb-trail" id="branch-breadcrumb-trail"></div>
+                        <select id="branch-merge-flag-select" class="control-select" title="合流先"></select>
+                    </div>
+
+                    <div class="settings-panel">
+                        <div class="settings-row">
+                            <div class="setting-group">
+                                <label class="setting-label">種類</label>
+                                <div class="mode-toggle-row">
+                                    <button type="button" class="mode-pill is-active" data-mode="speech">セリフ</button>
+                                    <button type="button" class="mode-pill" data-mode="thought">心の声</button>
+                                    <button type="button" class="mode-pill" data-mode="narration">ナレーション</button>
+                                    <button type="button" class="mode-pill" data-mode="system">システム</button>
+                                </div>
+                            </div>
+
+                            <div class="setting-group event-group">
+                                <label class="setting-label">イベント</label>
+                                <div class="event-controls">
+                                    <select id="select-cutin-char" class="control-select"></select>
+                                    <button type="button" id="insert-cutin-btn" class="mini-btn accent">✦ カットイン</button>
+
+                                    <div class="illust-event-wrap" id="illust-event-wrap">
+                                        <button type="button" id="open-illust-popover-btn" class="mini-btn">🎨
+                                            挿絵</button>
+                                        <div class="bg-popover" id="illust-popover" hidden>
+                                            <div class="popover-title">挿絵設定</div>
+                                            <div class="bg-preview-box" id="illust-preview-box">未選択</div>
+                                            <input type="file" id="illust-file-input" accept="image/*" hidden>
+                                            <button type="button" id="select-illust-file-btn" class="mini-btn"
+                                                style="width:100%;justify-content:center;">画像を選択</button>
+                                            <div class="bg-field-row">
+                                                <span>タイトル</span>
+                                                <input type="text" id="input-illust-title" class="control-input"
+                                                    placeholder="任意">
+                                            </div>
+                                            <div class="bg-field-row">
+                                                <span>表示方法</span>
+                                                <select id="select-illust-trigger" class="control-select">
+                                                    <option value="auto">自動</option>
+                                                    <option value="button">ボタン</option>
+                                                    <option value="both">自動＋ボタン</option>
+                                                </select>
+                                            </div>
+                                            <div class="popover-actions">
+                                                <button type="button" id="cancel-illust-btn"
+                                                    class="mini-btn">閉じる</button>
+                                                <button type="button" id="insert-illust-btn" class="mini-btn accent"
+                                                    disabled>挿入</button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="bg-event-wrap" id="bg-event-wrap">
+                                        <button type="button" id="open-bg-popover-btn" class="mini-btn">🖼 背景</button>
+                                        <div class="bg-popover" id="bg-popover" hidden>
+                                            <div class="popover-title">背景設定</div>
+                                            <div class="bg-preview-box" id="bg-preview-box">未選択</div>
+                                            <input type="file" id="bg-file-input" accept="image/*" hidden>
+                                            <button type="button" id="select-bg-file-btn" class="mini-btn"
+                                                style="width:100%;justify-content:center;">画像を選択</button>
+                                            <div class="bg-field-row">
+                                                <span>範囲</span>
+                                                <select id="select-bg-scope" class="control-select">
+                                                    <option value="until_next">次の背景まで</option>
+                                                    <option value="chapter">この章まで</option>
+                                                    <option value="all">全章</option>
+                                                </select>
+                                            </div>
+                                            <div class="bg-field-row">
+                                                <span>濃さ</span>
+                                                <input type="range" id="input-bg-opacity" min="0.05" max="0.5"
+                                                    step="0.05" value="0.2">
+                                                <span id="bg-opacity-val">20%</span>
+                                            </div>
+                                            <div class="popover-actions">
+                                                <button type="button" id="cancel-bg-btn" class="mini-btn">閉じる</button>
+                                                <button type="button" id="insert-bg-clear-btn"
+                                                    class="mini-btn">背景解除を挿入</button>
+                                                <button type="button" id="insert-bg-btn" class="mini-btn accent"
+                                                    disabled>挿入</button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <button type="button" id="insert-divider-btn" class="mini-btn">✦ ✦ ✦</button>
+
+                                    <div class="flag-event-wrap" id="flag-event-wrap">
+                                        <button type="button" id="open-flag-popover-btn" class="mini-btn">🚩
+                                            ポイント</button>
+                                        <div class="bg-popover" id="flag-popover" hidden>
+                                            <div class="popover-title">ポイント選択</div>
+                                            <div class="flag-choice-list custom-scroll" id="flag-choice-list"></div>
+                                            <div class="bg-field-row" style="margin-top:4px;">
+                                                <input type="text" id="input-new-flag-name" class="control-input"
+                                                    placeholder="新しいポイント名...">
+                                                <button type="button" id="insert-new-flag-btn"
+                                                    class="mini-btn accent">挿入</button>
+                                            </div>
+                                            <div class="popover-actions">
+                                                <button type="button" id="cancel-flag-btn" class="mini-btn">閉じる</button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <button type="button" id="insert-branch-btn" class="mini-btn">🌿 分岐</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="setting-group" id="speaker-select-block">
+                            <div class="speaker-header-row">
+                                <label class="setting-label">キャラクター</label>
+                                <div class="speaker-header-right">
+                                    <div class="prefab-num-inline" id="prefab-number-box" hidden>
+                                        <span>番号:</span>
+                                        <button type="button" id="prefab-num-minus" class="mini-btn">－</button>
+                                        <input type="number" id="input-prefab-num" min="1" max="99" value="1">
+                                        <button type="button" id="prefab-num-plus" class="mini-btn">＋</button>
+                                    </div>
+                                    <button type="button" id="toggle-all-chars-btn" class="mini-btn drawer-toggle-btn">
+                                        <span class="ui-arrow">▶</span>
+                                        <span id="toggle-all-chars-label">全キャラ</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="speaker-chip-list" id="speaker-list"></div>
+
+                            <div class="all-chars-drawer" id="all-chars-drawer" hidden>
+                                <div class="all-chars-toolbar">
+                                    <input type="search" id="char-drawer-search" placeholder="キャラクター名...">
+                                    <span class="drawer-hint">📌 固定</span>
+                                </div>
+                                <div class="all-chars-grid custom-scroll" id="all-chars-grid"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="novel-content" class="custom-scroll"></div>
+
+                    <div class="composer-area">
+                        <div class="composer-toolbar">
+                            <div class="composer-status">
+                                <span class="status-dot" id="composer-dot"></span>
+                                <span id="composer-speaker-label">主人公</span>
+                                <span class="status-mode-tag" id="composer-mode-label">セリフ</span>
+                            </div>
+
+                            <div class="writing-helpers">
+                                <button type="button" class="helper-btn" data-insert="……">……</button>
+                                <button type="button" class="helper-btn" data-insert="――">――</button>
+                                <button type="button" class="helper-btn" data-insert="””"
+                                    data-cursor-offset="-1">””</button>
+                                <div class="ruby-helper-wrap" id="ruby-helper-wrap">
+                                    <button type="button" class="helper-btn" id="insert-ruby-btn">ルビ</button>
+                                    <div class="ruby-popover" id="ruby-popover" hidden>
+                                        <div class="popover-title">ルビ設定</div>
+                                        <label class="ruby-field">
+                                            <span>ルビをつける文字</span>
+                                            <input type="text" id="ruby-base-input" class="control-input"
+                                                placeholder="例：東京">
+                                        </label>
+                                        <label class="ruby-field">
+                                            <span>ルビ</span>
+                                            <input type="text" id="ruby-reading-input" class="control-input"
+                                                placeholder="例：とうきょう">
+                                        </label>
+                                        <label class="ruby-color-field">
+                                            <span>ルビの色</span>
+                                            <button type="button" class="ruby-normal-color-btn"
+                                                id="ruby-normal-color-btn">通常色</button>
+                                            <input type="range" id="ruby-color-slider" min="0" max="360" value="210">
+                                            <span class="ruby-color-preview" id="ruby-color-preview"
+                                                aria-label="ルビ色プレビュー"></span>
+                                        </label>
+                                        <div class="color-palette-grid ruby-char-color-options"
+                                            id="ruby-char-color-options" aria-label="キャラクターの色"></div>
+                                        <div class="popover-actions">
+                                            <button type="button" id="cancel-ruby-btn" class="mini-btn">閉じる</button>
+                                            <button type="button" id="apply-ruby-btn"
+                                                class="mini-btn accent">挿入</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="color-helper-wrap" id="color-helper-wrap">
+                                    <button type="button" class="helper-btn" id="open-color-popover-btn">🎨 文字色</button>
+                                    <div class="color-popover" id="color-popover" hidden>
+                                        <div class="popover-title">キャラの色</div>
+                                        <div class="color-palette-grid" id="char-color-chips"></div>
+                                        <div class="bg-field-row" style="margin-top:4px;">
+                                            <span>色を調整</span>
+                                            <input type="range" id="custom-text-color-input" min="0" max="360"
+                                                value="4" aria-label="文字色">
+                                            <span class="ruby-color-preview" id="custom-text-color-preview"
+                                                aria-label="文字色プレビュー"></span>
+                                            <button type="button" id="apply-custom-color-btn"
+                                                class="mini-btn accent">適用</button>
+                                        </div>
+                                        <div class="popover-actions">
+                                            <button type="button" id="apply-normal-text-color-btn"
+                                                class="mini-btn">通常色</button>
+                                        </div>
+                                        <div class="popover-actions">
+                                            <button type="button" id="close-color-popover-btn"
+                                                class="mini-btn">閉じる</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="change-helper-wrap" id="change-helper-wrap">
+                                    <button type="button" class="helper-btn" id="open-change-popover-btn">🔀 変化</button>
+                                    <div class="change-popover" id="change-popover" hidden>
+                                        <div class="popover-title">文字の変化</div>
+
+                                        <div class="bg-field-row">
+                                            <span>変化前</span>
+                                            <input type="text" id="change-before-input" class="control-input"
+                                                placeholder="例：謎の男">
+                                        </div>
+
+                                        <div class="bg-field-row">
+                                            <span>変化後</span>
+                                            <input type="text" id="change-after-input" class="control-input"
+                                                placeholder="例：主人公の兄">
+                                        </div>
+
+                                        <div class="bg-field-row">
+                                            <span>文字色</span>
+                                            <div class="change-color-row">
+                                                <input type="color" id="change-color-input" value="#ffffff"
+                                                    style="cursor:pointer;border:none;background:none;width:36px;height:24px;">
+                                                <button type="button" id="change-color-reset-btn"
+                                                    class="mini-btn">通常色</button>
+                                            </div>
+                                        </div>
+
+                                        <div class="char-color-chips custom-scroll" id="change-char-color-chips"></div>
+
+                                        <div class="change-timing-row">
+                                            <label class="mode-pill is-active">
+                                                <input type="radio" name="change-timing" value="flag" checked hidden>
+                                                ポイントで変化
+                                            </label>
+                                            <label class="mode-pill">
+                                                <input type="radio" name="change-timing" value="cutin" hidden>
+                                                カットインで変化
+                                            </label>
+                                        </div>
+
+                                        <div id="change-flag-fields" class="change-timing-fields">
+                                            <div class="bg-field-row">
+                                                <span>ポイント名</span>
+                                                <input type="text" id="change-flag-name-input" class="control-input"
+                                                    list="existing-flag-names" placeholder="例：正体判明">
+                                                <datalist id="existing-flag-names"></datalist>
+                                            </div>
+                                        </div>
+
+                                        <div id="change-cutin-fields" class="change-timing-fields" hidden>
+                                            <div class="bg-field-row">
+                                                <span>キャラ</span>
+                                                <select id="change-cutin-char-select" class="control-select"
+                                                    style="flex:1;max-width:none;"></select>
+                                            </div>
+                                        </div>
+
+                                        <div class="popover-actions">
+                                            <button type="button" id="cancel-change-btn" class="mini-btn">閉じる</button>
+                                            <button type="button" id="apply-change-btn"
+                                                class="mini-btn accent">挿入</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="composer-live-preview" id="composer-live-preview" hidden></div>
+
+                        <div class="input-box">
+                            <textarea id="script-input" rows="2" placeholder="テキストを入力..."></textarea>
+                            <button type="button" id="send-script-btn">➤</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script src="/components/load-components.js"></script>
+    <script src="script-importer.js"></script>
+    <script src="create.js"></script>
+</body>
+
+</html>

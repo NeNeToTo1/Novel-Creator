@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Novel Creator - Home</title>
+
+    <link rel="stylesheet" href="/components/components.css">
+    <link rel="stylesheet" href="home.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@400;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div id="container">
+        <div id="header-slot"></div>
+
+        <div id="main-container">
+            <div id="sidebar-slot"></div>
+
+            <section id="novel-edit-area">
+                <h2 class="area-title">作品の詳細</h2>
+                <div class="scroll-content">
+                    <div class="top-meta-grid">
+                        <div class="thumbnail-column">
+                            <label class="field-label">カードの表紙画像</label>
+                            <div id="thumbnail-preview" class="thumbnail-preview" title="クリックして位置・ズーム調整">
+                                <span>No Image</span>
+                            </div>
+                            <input type="file" id="input-cover-image" accept="image/*" hidden>
+                            <div class="thumbnail-btn-row">
+                                <button type="button" id="select-image-btn" class="sub-btn">選択</button>
+                                <button type="button" id="clear-image-btn" class="sub-btn danger-btn">解除</button>
+                            </div>
+                        </div>
+
+                        <div class="fields-column">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>タイトル</label>
+                                    <input type="text" id="input-title" placeholder="タイトル">
+                                </div>
+                                <div class="form-group">
+                                    <label>サブタイトル</label>
+                                    <input type="text" id="input-subtitle" placeholder="サブタイトル">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>著者名</label>
+                                    <input type="text" id="input-author" placeholder="著者名">
+                                </div>
+                                <div class="form-group">
+                                    <label>ジャンル表記</label>
+                                    <input type="text" id="input-genre" placeholder="例：GENRE NOTATION">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>テーマカラー</label>
+                                    <div class="theme-bar-row">
+                                        <input type="range" id="input-hue-shift" class="hue-slider" min="0" max="360"
+                                            value="239">
+                                        <span id="theme-color-dot" class="theme-color-dot"></span>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label>ステータス</label>
+                                    <select id="input-status">
+                                        <option value="未執筆">未執筆</option>
+                                        <option value="執筆中">執筆中</option>
+                                        <option value="完結">完結</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="anim-toggle-panel">
+                        <div class="anim-toggle-row">
+                            <span class="anim-target-label">タイトル演出</span>
+                            <div class="anim-toggle-group">
+                                <label class="anim-chip">
+                                    <input type="checkbox" id="input-title-flow">
+                                    <span>グラデーション</span>
+                                </label>
+                                <label class="anim-chip">
+                                    <input type="checkbox" id="input-title-shine">
+                                    <span>光沢</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="anim-toggle-row">
+                            <span class="anim-target-label">ボタン演出</span>
+                            <div class="anim-toggle-group">
+                                <label class="anim-chip">
+                                    <input type="checkbox" id="input-btn-flow">
+                                    <span>グラデーション</span>
+                                </label>
+                                <label class="anim-chip">
+                                    <input type="checkbox" id="input-btn-shine">
+                                    <span>光沢</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="public-status-row">
+                        <div class="public-status-info">
+                            <span class="public-status-title">公開状態</span>
+                        </div>
+                        <output id="public-status" class="public-status-badge">非公開</output>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="input-tags-entry">タグ</label>
+                        <div class="tag-editor">
+                            <div class="tag-input-box" id="tag-input-box">
+                                <div class="tag-chip-list" id="tag-chip-list"></div>
+                                <input type="text" id="input-tags-entry" placeholder="タグを入力して Enter" autocomplete="off">
+                            </div>
+                            <div class="tag-suggest-list" id="tag-suggest-list" hidden></div>
+                            <input type="hidden" id="input-tags">
+                            <div class="tag-presets-row" id="tag-presets-row">
+                                <span class="tag-presets-label">候補:</span>
+                                <span class="tag-meta-hint" id="tag-count-hint">0 / 10</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group synopsis-group">
+                        <label>あらすじ</label>
+                        <textarea id="input-synopsis" placeholder="作品のあらすじを入力..."></textarea>
+                    </div>
+                </div>
+            </section>
+
+            <aside id="novel-overview-area">
+                <h2 class="area-title">作品データ</h2>
+
+                <div class="overview-scroll">
+                    <div class="summary-grid">
+                        <div class="summary-card">
+                            <span class="summary-label">総文字数</span>
+                            <span class="summary-value" id="stat-total-chars">0</span>
+                        </div>
+                        <div class="summary-card">
+                            <span class="summary-label">総セリフ</span>
+                            <span class="summary-value" id="stat-total-lines">0</span>
+                        </div>
+                        <div class="summary-card">
+                            <span class="summary-label">総話数</span>
+                            <span class="summary-value" id="stat-total-chapters">0</span>
+                        </div>
+                        <div class="summary-card">
+                            <span class="summary-label">登場人物</span>
+                            <span class="summary-value" id="stat-total-chars-count">0</span>
+                        </div>
+                    </div>
+
+                    <details class="overview-accordion" id="chapter-accordion">
+                        <summary class="accordion-header">
+                            <span>話数ごとの統計</span>
+                            <span class="accordion-arrow">▼</span>
+                        </summary>
+                        <div class="accordion-body chapter-scroll-body" id="chapter-stats-list">
+                            <p class="overview-empty">読み込み中...</p>
+                        </div>
+                    </details>
+
+                    <details class="overview-accordion" id="character-accordion">
+                        <summary class="accordion-header">
+                            <span>キャラクター</span>
+                            <div class="accordion-header-right">
+                                <div class="avatar-stack" id="character-avatar-stack"></div>
+                                <span class="accordion-arrow">▼</span>
+                            </div>
+                        </summary>
+                        <div class="accordion-body character-scroll-body" id="overview-character-list">
+                            <p class="overview-empty">読み込み中...</p>
+                        </div>
+                    </details>
+                </div>
+            </aside>
+
+            <section id="cover-preview-area">
+                <h2 class="area-title">プレビュー</h2>
+                <div class="preview-wrapper">
+                    <div class="cover-preview-card" id="cover-canvas">
+                        <p class="preview-genre" id="preview-genre">GENRE NOTATION</p>
+                        <h2 class="preview-title" id="preview-title">タイトル未定</h2>
+                        <p class="preview-subtitle" id="preview-subtitle">〜サブタイトル〜</p>
+                        <p class="preview-author" id="preview-author">著者名</p>
+                        <button type="button" class="preview-read-btn" id="read-story-btn">物語を読む</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div id="cover-crop-modal" class="crop-modal-overlay" hidden>
+        <div class="crop-modal-card">
+            <div class="crop-modal-header">
+                <h3>表紙画像の切り抜き調整</h3>
+                <button type="button" id="cover-crop-cancel-x" class="crop-close-btn" aria-label="閉じる">✕</button>
+            </div>
+
+            <p class="crop-modal-hint">ドラッグで位置移動 ／ スライダー・ホイールで拡大縮小（3:4）</p>
+
+            <div class="crop-stage" id="cover-crop-stage">
+                <img id="cover-crop-target-img" src="" alt="切り抜き対象" draggable="false">
+                <div class="crop-rect-mask" id="cover-crop-mask">
+                    <div class="crop-main-guide">
+                        <span>一覧カードで映る範囲</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="crop-controls">
+                <span class="crop-zoom-icon">－</span>
+                <input type="range" id="cover-crop-zoom-slider" min="1" max="4" step="0.01" value="1">
+                <span class="crop-zoom-icon">＋</span>
+                <span class="crop-zoom-value" id="cover-crop-zoom-value">100%</span>
+            </div>
+
+            <div class="crop-modal-actions">
+                <button type="button" id="cover-crop-reset-btn" class="sub-btn">リセット</button>
+                <div class="crop-action-right">
+                    <button type="button" id="cover-crop-cancel-btn" class="sub-btn">キャンセル</button>
+                    <button type="button" id="cover-crop-apply-btn" class="sub-btn crop-save-btn">決定する</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/components/load-components.js"></script>
+    <script src="home.js"></script>
+</body>
+
+</html>

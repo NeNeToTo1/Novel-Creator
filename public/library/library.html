@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Novel Creator - Library</title>
+
+    <link rel="stylesheet" href="/components/components.css">
+    <link rel="stylesheet" href="/main/main.css">
+    <link rel="stylesheet" href="/library/library.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@400;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="container library-layout">
+        <div id="header-slot"></div>
+
+        <aside class="sidebar-menu">
+            <h2 id="menu">Menu</h2>
+            <div class="menu-body" id="library-menu-body">
+                <p class="menu-empty-hint">公開作品を選択してください</p>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div class="main-header-row">
+                <h2 id="library-title">公開ライブラリー</h2>
+                <div class="list-toolbar">
+                    <input type="search" id="library-search" class="toolbar-input"
+                        placeholder="タイトル・作者・タグ・あらすじで検索..." autocomplete="off">
+                    <select id="library-filter" class="toolbar-select" title="作品を絞り込み">
+                        <option value="all">すべての作品</option>
+                        <option value="liked">いいね</option>
+                        <option value="watch-later">あとから読む</option>
+                        <option value="status:unread">未読</option>
+                        <option value="status:reading">読書中</option>
+                        <option value="status:done">読了</option>
+                    </select>
+                    <select id="sort-filter" class="toolbar-select" title="並び替え">
+                        <option value="updated">更新が新しい順</option>
+                        <option value="created">公開が新しい順</option>
+                        <option value="title">タイトル順</option>
+                    </select>
+                    <button type="button" id="mylist-mode-btn" class="toolbar-btn" title="マイリストを表示">
+                        <span>マイリスト</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="library-view-switcher" id="library-view-switcher" role="tablist" aria-label="表示切り替え">
+                <button type="button" class="library-switch-btn is-active" data-view="all">すべて</button>
+                <button type="button" class="library-switch-btn" data-view="continue">続きから読む</button>
+                <button type="button" class="library-switch-btn" data-view="recommend">おすすめ</button>
+            </div>
+
+            <div class="library-view-switcher" id="mylist-tab-switcher" role="tablist" aria-label="マイリスト切り替え" hidden>
+                <button type="button" class="library-switch-btn is-active" data-mylist-tab="lists">リスト</button>
+                <button type="button" class="library-switch-btn" data-mylist-tab="continue">続きから見る</button>
+                <button type="button" class="library-switch-btn" data-mylist-tab="liked">いいねした作品</button>
+                <button type="button" class="library-switch-btn" data-mylist-tab="watch-later">あとから見る</button>
+            </div>
+
+            <div class="library-content-scroll">
+                <section id="mylist-lists-section" class="library-section" hidden>
+                    <div class="main-header-row library-section-heading">
+                        <h2>リスト一覧</h2>
+                        <div class="mylist-inline-create">
+                            <input type="text" id="mylist-inline-name" class="toolbar-input" placeholder="新しいリスト名...">
+                            <button type="button" id="mylist-inline-create-btn" class="toolbar-btn">作成</button>
+                        </div>
+                    </div>
+                    <div id="mylist-lists-grid" class="novel-list-container library-grid"></div>
+                    <p id="mylist-lists-message" class="library-message" role="status" hidden></p>
+                </section>
+
+                <section id="continue-section" class="library-section" hidden>
+                    <div class="main-header-row library-section-heading">
+                        <h2>続きから読む</h2>
+                    </div>
+                    <div id="continue-grid" class="novel-list-container library-grid"></div>
+                </section>
+
+                <section id="recommend-section" class="library-section">
+                    <div class="main-header-row library-section-heading">
+                        <h2>おすすめ</h2>
+                        <span id="recommend-caption" class="library-section-caption"></span>
+                    </div>
+                    <div id="recommend-grid" class="novel-list-container library-grid"></div>
+                </section>
+
+                <section id="all-novels-section" class="library-section">
+                    <div class="main-header-row library-section-heading">
+                        <h2 id="all-novels-title">作品一覧</h2>
+                        <span id="results-count" class="library-section-caption">読み込み中...</span>
+                    </div>
+                    <div id="library-novel-list" class="novel-list-container library-grid"></div>
+                    <p id="library-message" class="library-message" role="status" hidden></p>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <div id="playlist-edit-modal" class="trash-modal-overlay" hidden>
+        <div class="trash-modal-card playlist-edit-card">
+            <div class="trash-modal-header">
+                <h3>リストを編集</h3>
+                <button type="button" id="playlist-edit-close-btn" class="trash-close-btn" aria-label="閉じる">✕</button>
+            </div>
+            <div class="playlist-edit-body">
+                <label class="playlist-edit-field">
+                    <span>リスト名</span>
+                    <input type="text" id="playlist-edit-name" class="toolbar-input" placeholder="リスト名を入力...">
+                </label>
+                <label class="playlist-edit-field">
+                    <span>リストタグ</span>
+                    <input type="text" id="playlist-edit-tags" class="toolbar-input" placeholder="例: ファンタジー, お気に入り">
+                </label>
+                <div class="playlist-edit-field">
+                    <span>リストに含める作品</span>
+                    <input type="search" id="playlist-edit-search" class="toolbar-input" placeholder="タイトル・作者で絞り込み..." autocomplete="off">
+                    <div id="playlist-edit-works-list" class="playlist-edit-works-list"></div>
+                </div>
+            </div>
+            <div class="trash-modal-footer playlist-edit-footer">
+                <button type="button" id="playlist-edit-cancel-btn" class="toolbar-btn">キャンセル</button>
+                <button type="button" id="playlist-edit-save-btn" class="toolbar-btn playlist-edit-save-btn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/components/load-components.js"></script>
+    <script src="/library/library.js"></script>
+</body>
+
+</html>

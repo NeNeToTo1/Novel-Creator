@@ -1,0 +1,5 @@
+node_modules/
+.env
+novels.db
+novels.db-journal
+.DS_Store

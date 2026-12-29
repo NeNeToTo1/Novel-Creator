@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Novel Creator - Character</title>
+
+    <link rel="stylesheet" href="/components/components.css">
+    <link rel="stylesheet" href="character.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Noto+Serif+JP:wght@700&family=Zen+Old+Mincho:wght@400;700&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+    <div id="container">
+        <div id="header-slot"></div>
+
+        <div id="main-container">
+            <div id="sidebar-slot"></div>
+
+            <aside id="character-list-area">
+                <div class="list-header">
+                    <h2 class="area-title">キャラクター</h2>
+                    <div class="add-btn-row">
+                        <button type="button" id="add-person-btn" class="add-type-btn">＋ 人物</button>
+                        <button type="button" id="add-prefab-btn" class="add-type-btn prefab">＋ プレファブ</button>
+                    </div>
+                </div>
+
+                <div class="character-list-scroll" id="character-list"></div>
+            </aside>
+
+            <section id="character-edit-area">
+                <div class="edit-header">
+                    <h2 class="area-title" id="edit-area-title">人物の設定</h2>
+                    <button type="button" id="delete-character-btn" class="sub-btn danger-btn">削除</button>
+                </div>
+
+                <div class="scroll-content" id="edit-form-body">
+                    <div class="top-meta-grid">
+                        <div class="avatar-column">
+                            <label class="field-label">丸形アイコン</label>
+                            <div id="avatar-preview" class="avatar-circle-preview" title="クリックして位置・ズーム調整">
+                                <span>主</span>
+                            </div>
+                            <input type="file" id="input-avatar-image" accept="image/*" hidden>
+                            <div class="avatar-btn-row">
+                                <button type="button" id="select-avatar-btn" class="sub-btn">選択</button>
+                                <button type="button" id="clear-avatar-btn" class="sub-btn danger-btn">解除</button>
+                            </div>
+                        </div>
+
+                        <div class="fields-column">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label id="label-name">名前</label>
+                                    <input type="text" id="input-name" placeholder="例：主人公">
+                                </div>
+                                <div class="form-group">
+                                    <label id="label-chat-name">チャット表示名</label>
+                                    <input type="text" id="input-chat-name" placeholder="吹き出し上の短縮名">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>表示位置</label>
+                                    <div class="radio-toggle-group">
+                                        <label class="radio-pill">
+                                            <input type="radio" name="chat-side" value="left">
+                                            <span>Left</span>
+                                        </label>
+                                        <label class="radio-pill">
+                                            <input type="radio" name="chat-side" value="right" checked>
+                                            <span>Right</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="form-group color-group" id="theme-color-group">
+                                    <div class="color-slider-header">
+                                        <label for="input-theme-hue">テーマカラー</label>
+                                        <span id="theme-color-swatch" class="color-swatch-dot"></span>
+                                    </div>
+                                    <input type="range" id="input-theme-hue" class="hue-slider" min="0" max="360" step="1" value="239">
+                                </div>
+                            </div>
+
+                            <div class="form-group" id="memo-group" hidden>
+                                <label id="label-memo">全員に適用される共通設定</label>
+                                <input type="text" id="input-memo">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="person-only-fields" class="person-only-section">
+                        <div class="section-divider-header">
+                            <span>カットイン・詳細プロフィール</span>
+                            <label class="switch-label">
+                                <input type="checkbox" id="toggle-cutin" checked>
+                                <span>登場カットインを有効にする</span>
+                            </label>
+                        </div>
+
+                        <div id="cutin-detail-fields" class="cutin-fields-body">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>肩書き・キャッチ</label>
+                                    <input type="text" id="input-title-tag" placeholder="例：転校生 / 冒険者">
+                                </div>
+                                <div class="form-group">
+                                    <label>役割・呼び名</label>
+                                    <input type="text" id="input-alias" placeholder="例：主人公 / ヒロイン">
+                                </div>
+                            </div>
+
+                            <div class="profile-grid">
+                                <div class="form-group">
+                                    <label>年齢</label>
+                                    <input type="text" id="input-age" placeholder="-">
+                                </div>
+                                <div class="form-group">
+                                    <label>性別</label>
+                                    <input type="text" id="input-gender" placeholder="-">
+                                </div>
+                                <div class="form-group">
+                                    <label>誕生日</label>
+                                    <input type="text" id="input-birthday" placeholder="-">
+                                </div>
+                                <div class="form-group">
+                                    <label>血液型</label>
+                                    <input type="text" id="input-blood" placeholder="-">
+                                </div>
+                                <div class="form-group">
+                                    <label>身長</label>
+                                    <input type="text" id="input-height" placeholder="-">
+                                </div>
+                                <div class="form-group">
+                                    <label>体重</label>
+                                    <input type="text" id="input-weight" placeholder="-">
+                                </div>
+                            </div>
+
+                            <div class="custom-sections-wrapper">
+                                <div class="custom-sections-header">
+                                    <label class="field-label">追加項目</label>
+                                    <button type="button" id="add-custom-section-btn" class="sub-btn accent-btn">＋
+                                        項目グループを追加</button>
+                                </div>
+
+                                <div id="custom-sections-list" class="custom-sections-list"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="character-preview-area">
+                <h2 class="area-title">プレビュー</h2>
+
+                <div class="preview-scroll">
+                    <div class="preview-block">
+                        <div class="preview-block-label">
+                            <span>チャット表示</span>
+                            <button type="button" id="shuffle-prefab-color-btn" class="mini-play-btn" hidden>↻
+                                ランダム色変更</button>
+                        </div>
+                        <div class="chat-preview-box" id="chat-preview-box">
+                            <div class="preview-msg-row right" id="preview-msg-normal">
+                                <div class="preview-chat-avatar" id="preview-chat-avatar">主</div>
+                                <div class="preview-msg-content">
+                                    <span class="preview-chat-name" id="preview-chat-name">主人公</span>
+                                    <div class="preview-bubble normal" id="preview-bubble-normal">通常のセリフはこの色で表示されます。
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="preview-msg-row right" id="preview-msg-thought">
+                                <div class="preview-chat-avatar" id="preview-chat-avatar-thk">主</div>
+                                <div class="preview-msg-content">
+                                    <span class="preview-chat-name" id="preview-chat-name-2" hidden>モブ2</span>
+                                    <div class="preview-bubble thought" id="preview-bubble-thought">（心の声は薄い背景＋点線になります）</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="preview-block cutin-block" id="cutin-preview-block">
+                        <div class="preview-block-label">
+                            <span>登場カットイン</span>
+                            <button type="button" id="replay-cutin-btn" class="mini-play-btn">▶ 演出テスト</button>
+                        </div>
+
+                        <div class="cutin-phone-frame">
+                            <div class="introduce-cutin active" id="cutin-canvas">
+                                <div class="introduce-bg-mark" id="cutin-bg-mark"></div>
+
+                                <div class="introduce-char-box">
+                                    <div class="introduce-char-img-slot" id="cutin-avatar-slot">
+                                        <span>主</span>
+                                    </div>
+
+                                    <div class="introduce-text-group">
+                                        <span class="introduce-title" id="cutin-title-tag">物語の主役</span>
+                                        <span class="introduce-name" id="cutin-name">主人公</span>
+                                        <span class="introduce-alias" id="cutin-alias">主人公</span>
+
+                                        <div class="introduce" id="cutin-profile-grid">
+                                            <div>年齢: <span>-</span></div>
+                                            <div>性別: <span>-</span></div>
+                                            <div>誕生日: <span>-</span></div>
+                                            <div>血液型: <span>-</span></div>
+                                            <div>身長: <span>-</span></div>
+                                            <div>体重: <span>-</span></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="introduce-skills-detail" id="cutin-custom-sections"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div id="avatar-crop-modal" class="crop-modal-overlay" hidden>
+        <div class="crop-modal-card">
+            <div class="crop-modal-header">
+                <h3>アイコンの切り抜き調整</h3>
+                <button type="button" id="crop-cancel-x" class="icon-remove-btn" aria-label="閉じる">✕</button>
+            </div>
+
+            <p class="crop-modal-hint">ドラッグで位置移動 ／ スライダー・ホイールで拡大縮小</p>
+
+            <div class="crop-stage" id="crop-stage">
+                <img id="crop-target-img" src="" alt="切り抜き対象" draggable="false">
+                <div class="crop-circle-mask" id="crop-circle-mask"></div>
+            </div>
+
+            <div class="crop-controls">
+                <span class="crop-zoom-icon">－</span>
+                <input type="range" id="crop-zoom-slider" min="1" max="4" step="0.01" value="1">
+                <span class="crop-zoom-icon">＋</span>
+                <span class="crop-zoom-value" id="crop-zoom-value">100%</span>
+            </div>
+
+            <div class="crop-modal-actions">
+                <button type="button" id="crop-reset-btn" class="sub-btn">リセット</button>
+                <div class="crop-action-right">
+                    <button type="button" id="crop-cancel-btn" class="sub-btn">キャンセル</button>
+                    <button type="button" id="crop-apply-btn" class="sub-btn accent-btn crop-save-btn">決定する</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/components/load-components.js"></script>
+    <script src="character.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Novel Creator - Viewer</title>
+
+    <link rel="stylesheet" href="/components/components.css">
+    <link rel="stylesheet" href="viewer.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&family=Noto+Sans+JP:wght@400;700&family=Noto+Serif+JP:wght@700&family=Zen+Old+Mincho:wght@400;700&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+    <div id="viewer-container">
+        <div class="pv-bg-layer" id="pv-bg-layer"></div>
+
+        <div class="title-page-preview" id="viewer-title-page">
+            <a href="/" class="viewer-back-btn" id="viewer-back-btn">← 作品ホームへ</a>
+            <span class="tp-sub-tag" id="tp-genre">NOVEL</span>
+            <h1 id="tp-title">作品タイトル</h1>
+            <p class="tp-subtitle" id="tp-subtitle"></p>
+            <span class="tp-author" id="tp-author">著者名</span>
+            <button type="button" class="tp-start-btn" id="tp-start-btn">物語を読む</button>
+        </div>
+
+        <div class="preview-fixed-header" id="viewer-fixed-header" hidden>
+            <button type="button" class="viewer-home-link" id="viewer-to-title-btn">← タイトル</button>
+
+            <div class="pv-header-center-wrap" id="pv-chapter-dropdown-wrap">
+                <button type="button" class="pv-chapter-trigger" id="pv-chapter-trigger">
+                    <span class="pv-novel-title" id="pv-novel-title">作品タイトル</span>
+                    <span class="pv-ep-title-row">
+                        <span class="pv-ep-title" id="pv-ep-title">第一章</span>
+                        <span class="pv-ep-caret">▾</span>
+                    </span>
+                </button>
+
+                <div class="pv-chapter-dropdown hidden-scroll" id="pv-chapter-dropdown" hidden></div>
+            </div>
+
+            <div class="pv-header-right-actions">
+                <button type="button" class="pv-auto-btn" id="pv-auto-toggle-btn" title="オート再生の開始 / 停止 Space">
+                    <span class="pv-auto-icon" id="pv-auto-icon">▶</span>
+                    <span class="pv-auto-label" id="pv-auto-label">オート</span>
+                </button>
+
+                <button type="button" class="pv-menu-btn" id="pv-menu-btn" title="メニュー">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+        </div>
+
+        <div class="pv-sidebar-menu hidden-scroll" id="pv-sidebar-menu">
+            <div class="pv-menu-toggle" id="pv-auto-settings-toggle">
+                <span>オート再生設定</span>
+                <span class="ui-arrow">▶</span>
+            </div>
+            <div class="pv-menu-list pv-auto-settings-panel" id="pv-auto-settings-panel">
+                <div class="pv-setting-group">
+                    <span class="pv-setting-label">表示方式</span>
+                    <div class="pv-mode-switch" id="pv-display-mode-group">
+                        <button type="button" class="pv-mode-btn is-active" data-mode="typing">1文字ずつ</button>
+                        <button type="button" class="pv-mode-btn" data-mode="instant">一気に出す</button>
+                    </div>
+                </div>
+
+                <div class="pv-setting-group" id="pv-typing-speed-group">
+                    <div class="pv-setting-row">
+                        <span class="pv-setting-label">文字送り速度</span>
+                        <span class="pv-setting-val" id="pv-typing-speed-val">40ms / 文字</span>
+                    </div>
+                    <input type="range" class="pv-range-input" id="pv-typing-speed-range" min="10" max="100" step="5"
+                        value="40">
+                    <div class="pv-range-hints">
+                        <span>速い</span>
+                        <span>標準</span>
+                        <span>ゆっくり</span>
+                    </div>
+                </div>
+
+                <div class="pv-setting-group">
+                    <div class="pv-setting-row">
+                        <span class="pv-setting-label">行間の待ち時間</span>
+                        <span class="pv-setting-val" id="pv-line-delay-val">1.0秒</span>
+                    </div>
+                    <input type="range" class="pv-range-input" id="pv-line-delay-range" min="200" max="4000" step="100"
+                        value="1000">
+                    <div class="pv-range-hints">
+                        <span>短い</span>
+                        <span>標準</span>
+                        <span>長い</span>
+                    </div>
+                </div>
+
+                <button type="button" class="pv-restart-auto-btn" id="pv-restart-auto-btn">最初からオート再生</button>
+            </div>
+
+            <div class="pv-menu-toggle" id="pv-checkpoints-toggle">
+                <span>🔖 しおり</span>
+                <span class="ui-arrow">▶</span>
+            </div>
+            <div class="pv-menu-list hidden-scroll" id="pv-checkpoint-panel">
+                <div class="pv-cp-form">
+                    <input type="text" class="pv-cp-input" id="pv-cp-name-input" placeholder="しおりのメモ 省略可"
+                        maxlength="32">
+                    <button type="button" class="pv-cp-add-btn" id="pv-cp-add-btn">🔖 ここに しおりを挟む</button>
+                </div>
+                <div class="pv-cp-list" id="pv-checkpoint-list"></div>
+            </div>
+
+            <div class="pv-menu-toggle" id="pv-branches-toggle">
+                <span>⑂ 分岐ポイント</span>
+                <span class="ui-arrow">▶</span>
+            </div>
+            <div class="pv-menu-list hidden-scroll" id="pv-branches-panel">
+                <div class="pv-cp-list" id="pv-branch-list"></div>
+            </div>
+
+            <div class="pv-menu-toggle" id="pv-profiles-toggle">
+                <span>プロフィール</span>
+                <span class="ui-arrow">▶</span>
+            </div>
+            <div class="pv-menu-list hidden-scroll" id="pv-profile-list"></div>
+        </div>
+
+        <div class="chat-stream hidden-scroll" id="chat-viewer-stream" hidden></div>
+
+        <div class="cutin-overlay" id="viewer-cutin-overlay" hidden>
+            <div class="introduce-cutin" id="viewer-cutin-canvas">
+                <div class="introduce-close-mark" aria-hidden="true"></div>
+                <div class="introduce-bg-mark" id="cutin-bg-mark"></div>
+                <div class="introduce-char-box">
+                    <div class="introduce-char-img-slot" id="cutin-avatar-slot">
+                        <span>主</span>
+                    </div>
+                    <div class="introduce-text-group">
+                        <span class="introduce-title" id="cutin-title-tag">肩書き</span>
+                        <span class="introduce-name" id="cutin-name">主人公</span>
+                        <span class="introduce-alias" id="cutin-alias">役割</span>
+                        <div class="introduce" id="cutin-profile-grid"></div>
+                    </div>
+                </div>
+                <div class="introduce-skills-detail hidden-scroll" id="cutin-custom-sections"></div>
+                <div class="introduce-footer">画面をタップして閉じる</div>
+            </div>
+        </div>
+
+        <div class="illust-overlay" id="viewer-illust-overlay" hidden>
+            <div class="introduce-close-mark" aria-hidden="true"></div>
+            <img class="illust-full-img" id="viewer-illust-img" src="" alt="">
+            <div class="illust-caption" id="viewer-illust-caption" hidden></div>
+            <div class="introduce-footer">画面をタップして閉じる</div>
+        </div>
+
+        <div class="pv-avatar-zoom-modal" id="pv-avatar-zoom-modal" hidden>
+            <div class="pv-avatar-zoom-circle" id="pv-avatar-zoom-circle"></div>
+        </div>
+    </div>
+
+    <script src="/components/load-components.js"></script>
+    <script src="viewer.js"></script>
+</body>
+
+</html>

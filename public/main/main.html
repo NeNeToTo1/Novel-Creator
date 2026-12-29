@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Novel Creator</title>
+
+    <link rel="stylesheet" href="/components/components.css">
+    <link rel="stylesheet" href="/main/main.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@400;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="container">
+        <div id="header-slot"></div>
+
+        <aside class="sidebar-menu">
+            <h2 id="menu">Menu</h2>
+            <div class="menu-body" id="menu-body">
+                <p class="menu-empty-hint">小説を選択してください</p>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div class="main-header-row">
+                <h2 id="novel-list">小説一覧</h2>
+                <div class="list-toolbar">
+                    <input type="search" id="search-input" class="toolbar-input" placeholder="タイトル・タグ・著者で検索..."
+                        autocomplete="off">
+                    <select id="filter-status" class="toolbar-select" title="ステータスで絞り込み">
+                        <option value="all">すべて</option>
+                        <option value="未執筆">未執筆</option>
+                        <option value="執筆中">執筆中</option>
+                        <option value="完結">完結</option>
+                    </select>
+
+                    <div class="tag-filter-wrap" id="tag-filter-wrap">
+                        <button type="button" id="tag-filter-toggle-btn" class="toolbar-btn" title="タグ検索・管理">
+                            <span>🏷 タグ</span>
+                            <span id="tag-filter-badge" class="tag-filter-badge" hidden>0</span>
+                        </button>
+
+                        <div id="tag-filter-panel" class="tag-filter-panel" hidden>
+                            <div class="tag-panel-section">
+                                <input type="search" id="tag-search-input" class="toolbar-input tag-panel-search"
+                                    placeholder="タグを検索..." autocomplete="off">
+                                <div id="tag-picker-list" class="tag-picker-list"></div>
+                            </div>
+
+                            <details class="tag-manage-details" id="tag-manage-details">
+                                <summary class="tag-manage-summary">
+                                    <span>✎ タグ管理（一括リネーム）</span>
+                                    <span>▾</span>
+                                </summary>
+                                <div class="tag-manage-body">
+                                    <select id="rename-from-select" class="toolbar-select">
+                                        <option value="">変更元のタグ</option>
+                                    </select>
+                                    <input type="text" id="rename-to-input" class="toolbar-input"
+                                        placeholder="新しいタグ名">
+                                    <button type="button" id="rename-exec-btn"
+                                        class="toolbar-btn tag-manage-exec-btn">一括変更</button>
+                                    <p id="rename-status-msg" class="manage-status-msg" hidden></p>
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+
+                    <select id="sort-select" class="toolbar-select" title="並び替え">
+                        <option value="custom">カスタム順</option>
+                        <option value="newest">新しい順</option>
+                        <option value="oldest">古い順</option>
+                        <option value="title">タイトル順</option>
+                    </select>
+                    <button type="button" id="data-backup-btn" class="toolbar-btn" title="バックアップ・インポート">
+                        <span>💾 データ</span>
+                    </button>
+                    <button type="button" id="trash-toggle-btn" class="toolbar-btn" title="ゴミ箱を表示">
+                        <span>🗑 ゴミ箱</span>
+                        <span id="trash-count-badge" class="trash-badge" hidden>0</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="active-tag-filter-bar" class="active-tag-filter-bar" hidden></div>
+
+            <div class="novel-list-container">
+                <button id="add-novel-button"></button>
+            </div>
+        </main>
+    </div>
+
+    <div id="trash-modal" class="trash-modal-overlay" hidden>
+        <div class="trash-modal-card">
+            <div class="trash-modal-header">
+                <h3>🗑 ゴミ箱</h3>
+                <button type="button" id="trash-close-btn" class="trash-close-btn" aria-label="閉じる">✕</button>
+            </div>
+            <p class="trash-modal-hint">ここに移動した作品はワンクリックで復元できます。完全削除すると元に戻せません。</p>
+            <div class="trash-list" id="trash-list"></div>
+            <div class="trash-modal-footer">
+                <button type="button" id="trash-empty-btn"
+                    class="menu-action-btn danger trash-empty-btn">ゴミ箱を空にする</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="backup-modal" class="trash-modal-overlay" hidden>
+        <div class="trash-modal-card">
+            <div class="trash-modal-header">
+                <h3>💾 バックアップ・インポート</h3>
+                <button type="button" id="backup-close-btn" class="trash-close-btn" aria-label="閉じる">✕</button>
+            </div>
+            <div class="manage-modal-section">
+                <h4>バックアップ・インポート</h4>
+                <p class="manage-modal-desc">全作品とキャラクターのデータを JSON ファイルで保存・復元します。</p>
+                <div class="manage-form-row">
+                    <button type="button" id="backup-export-btn" class="toolbar-btn">⬇ バックアップ保存</button>
+                    <button type="button" id="backup-import-btn" class="toolbar-btn">⬆ インポート</button>
+                    <input type="file" id="backup-import-file" accept=".json,application/json" hidden>
+                </div>
+                <p id="backup-status-msg" class="manage-status-msg" hidden></p>
+            </div>
+        </div>
+    </div>
+
+    <script src="/components/load-components.js"></script>
+    <script src="/main/main.js"></script>
+</body>
+
+</html>
