@@ -134,13 +134,21 @@
                         <div class="move-chapter-wrap" id="move-chapter-wrap">
                             <button type="button" id="move-chapter-btn" class="mini-btn">⇄ 移動</button>
                             <div class="move-chapter-popover" id="move-chapter-popover" hidden>
-                                <div class="popover-title">移動先</div>
+                                <div class="popover-title">この小説内で順序を変更</div>
                                 <select id="select-move-target" class="control-select"
                                     style="width: 100%; max-width: none;"></select>
                                 <div class="popover-actions">
                                     <button type="button" id="cancel-move-chapter-btn" class="mini-btn">キャンセル</button>
                                     <button type="button" id="confirm-move-chapter-btn"
-                                        class="mini-btn accent">移動</button>
+                                        class="mini-btn accent">並べ替え</button>
+                                </div>
+                                <div class="move-chapter-cross-novel">
+                                    <div class="popover-title">別の小説へ章を移動</div>
+                                    <select id="select-move-novel" class="control-select"
+                                        style="width: 100%; max-width: none;"></select>
+                                    <button type="button" id="move-chapter-to-novel-btn"
+                                        class="mini-btn accent">章を移動</button>
+                                    <div class="move-chapter-hint">登場キャラは同名なら再利用し、いなければ複製します。</div>
                                 </div>
                             </div>
                         </div>

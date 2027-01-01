@@ -1832,6 +1832,20 @@
     gap: 6px;
 }
 
+.move-chapter-cross-novel {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+}
+
+.move-chapter-hint {
+    font-size: 10px;
+    line-height: 1.5;
+    color: var(--text-sub);
+}
+
 .title-screen-editor {
     flex: 1;
     padding: 28px 24px;

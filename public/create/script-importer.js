@@ -1,11 +1,15 @@
 (() => {
-    const STORAGE_KEY = 'script_importer_state_v4';
+    const STORAGE_KEY = 'script_importer_tabs_v1';
+    const LEGACY_STORAGE_KEY = 'script_importer_state_v4';
 
     let api = null;
     let winEl = null;
     let keyListenerBound = false;
+    let novelId = 'default';
+    let tabs = [];
+    let activeTabId = null;
 
-    let state = {
+    const createDefaultState = () => ({
         rawText: '',
         lines: [],
         currentIndex: 0,
@@ -18,21 +22,74 @@
         isOpen: false,
         view: 'input',
         pos: null
-    };
+    });
 
-    function saveState() {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (e) { }
+    let state = createDefaultState();
+
+    function getVisibleTabs() {
+        return tabs.filter(tab => tab.shared || tab.ownerNovelId === novelId);
     }
 
-    function loadState() {
+    function getActiveTab() {
+        return getVisibleTabs().find(tab => tab.id === activeTabId) || null;
+    }
+
+    function getActiveTabKey() {
+        return `script_importer_active_tab_v1:${encodeURIComponent(novelId)}`;
+    }
+
+    function getStateKey(tabId = activeTabId, forNovelId = novelId) {
+        return `script_importer_state_v5:${encodeURIComponent(forNovelId)}:${encodeURIComponent(tabId)}`;
+    }
+
+    function saveTabs() {
         try {
-            const raw = localStorage.getItem(STORAGE_KEY);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(tabs));
+        } catch (e) {
+            console.error('取込タブの保存に失敗しました:', e);
+        }
+    }
+
+    function createTab(title = '') {
+        const nextNumber = getVisibleTabs().filter(tab => tab.ownerNovelId === novelId).length + 1;
+        return {
+            id: `si_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+            title: title || `タブ ${nextNumber}`,
+            ownerNovelId: novelId,
+            shared: false,
+            rawText: '',
+            stateNovelIds: []
+        };
+    }
+
+    function saveState() {
+        const tab = getActiveTab();
+        if (!tab) return;
+
+        tab.rawText = state.rawText;
+        if (!Array.isArray(tab.stateNovelIds)) tab.stateNovelIds = [];
+        if (!tab.stateNovelIds.includes(novelId)) tab.stateNovelIds.push(novelId);
+
+        try {
+            const { rawText, ...savedState } = state;
+            saveTabs();
+            localStorage.setItem(getStateKey(), JSON.stringify(savedState));
+        } catch (e) {
+            console.error('取込状態の保存に失敗しました:', e);
+        }
+    }
+
+    function loadState(tab, initialState = null) {
+        state = createDefaultState();
+        state.rawText = tab ? tab.rawText || '' : '';
+
+        try {
+            const raw = initialState
+                ? JSON.stringify(initialState)
+                : localStorage.getItem(getStateKey());
             if (!raw) return;
             const parsed = JSON.parse(raw);
             if (!parsed || typeof parsed !== 'object') return;
-            state.rawText = typeof parsed.rawText === 'string' ? parsed.rawText : '';
             state.lines = Array.isArray(parsed.lines) ? parsed.lines : [];
             state.currentIndex = Number.isInteger(parsed.currentIndex) ? parsed.currentIndex : 0;
             state.history = Array.isArray(parsed.history) ? parsed.history : [];
@@ -49,7 +106,171 @@
             state.pos = parsed.pos && typeof parsed.pos.left === 'number' && typeof parsed.pos.top === 'number'
                 ? parsed.pos
                 : null;
-        } catch (e) { }
+        } catch (e) {
+            console.error('取込状態の読み込みに失敗しました:', e);
+        }
+    }
+
+    function loadTabs() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            tabs = Array.isArray(parsed)
+                ? parsed.filter(tab =>
+                    tab &&
+                    typeof tab.id === 'string' &&
+                    typeof tab.ownerNovelId === 'string' &&
+                    typeof tab.title === 'string'
+                ).map(tab => ({
+                    id: tab.id,
+                    title: tab.title,
+                    ownerNovelId: tab.ownerNovelId,
+                    shared: Boolean(tab.shared),
+                    rawText: typeof tab.rawText === 'string' ? tab.rawText : '',
+                    stateNovelIds: Array.isArray(tab.stateNovelIds)
+                        ? tab.stateNovelIds.filter(id => typeof id === 'string')
+                        : []
+                }))
+                : [];
+        } catch (e) {
+            console.error('取込タブの読み込みに失敗しました:', e);
+            tabs = [];
+        }
+
+        const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+        if (legacyRaw && tabs.length === 0) {
+            try {
+                const legacyState = JSON.parse(legacyRaw);
+                if (!legacyState || typeof legacyState !== 'object') {
+                    throw new Error('既存の取込状態の形式が不正です');
+                }
+                const migratedTab = createTab('タブ 1');
+                migratedTab.rawText = typeof legacyState.rawText === 'string' ? legacyState.rawText : '';
+                migratedTab.stateNovelIds.push(novelId);
+                tabs.push(migratedTab);
+                activeTabId = migratedTab.id;
+                saveTabs();
+                const { rawText, ...savedState } = legacyState;
+                localStorage.setItem(getStateKey(migratedTab.id), JSON.stringify(savedState));
+                localStorage.removeItem(LEGACY_STORAGE_KEY);
+            } catch (e) {
+                console.error('既存の取込状態の移行に失敗しました:', e);
+            }
+        }
+
+        if (!tabs.some(tab => tab.ownerNovelId === novelId)) {
+            const tab = createTab();
+            tabs.push(tab);
+            saveTabs();
+        }
+
+        const savedTabId = localStorage.getItem(getActiveTabKey());
+        const visibleTabs = getVisibleTabs();
+        activeTabId = visibleTabs.some(tab => tab.id === savedTabId)
+            ? savedTabId
+            : (visibleTabs.find(tab => tab.ownerNovelId === novelId) || visibleTabs[0]).id;
+        localStorage.setItem(getActiveTabKey(), activeTabId);
+        loadState(getActiveTab());
+    }
+
+    function activateTab(tabId) {
+        if (tabId === activeTabId || !getVisibleTabs().some(tab => tab.id === tabId)) return;
+        saveState();
+        activeTabId = tabId;
+        localStorage.setItem(getActiveTabKey(), activeTabId);
+        loadState(getActiveTab());
+
+        if (!winEl) return;
+        const textarea = winEl.querySelector('#si-raw-textarea');
+        textarea.value = state.rawText;
+        winEl.style.right = state.pos ? 'auto' : '28px';
+        winEl.style.left = state.pos ? `${Math.max(0, Math.min(window.innerWidth - 120, state.pos.left))}px` : '';
+        winEl.style.top = state.pos ? `${Math.max(0, Math.min(window.innerHeight - 60, state.pos.top))}px` : '84px';
+        state.isOpen = true;
+        winEl.hidden = false;
+        if (state.view === 'process' && state.lines.length > 0) {
+            showProcessView();
+            renderProcess();
+        } else {
+            state.view = 'input';
+            showInputView();
+        }
+        renderTabs();
+        saveState();
+    }
+
+    function renderTabs() {
+        if (!winEl) return;
+        const tabList = winEl.querySelector('#si-tab-list');
+        const renameBtn = winEl.querySelector('#si-rename-tab-btn');
+        const shareBtn = winEl.querySelector('#si-share-tab-btn');
+        const deleteBtn = winEl.querySelector('#si-delete-tab-btn');
+        const visibleTabs = getVisibleTabs();
+        tabList.innerHTML = '';
+        visibleTabs.forEach(tab => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = `si-tab${tab.id === activeTabId ? ' is-active' : ''}`;
+            button.setAttribute('role', 'tab');
+            button.setAttribute('aria-selected', String(tab.id === activeTabId));
+            button.textContent = tab.shared ? `${tab.title}（共有）` : tab.title;
+            button.title = tab.title;
+            button.addEventListener('click', () => activateTab(tab.id));
+            tabList.appendChild(button);
+        });
+
+        const activeTab = getActiveTab();
+        renameBtn.disabled = !activeTab;
+        shareBtn.textContent = activeTab && activeTab.shared
+            ? (activeTab.ownerNovelId === novelId ? '共有を解除' : '共有中')
+            : '他の小説と共有';
+        shareBtn.disabled = !activeTab || (activeTab.shared && activeTab.ownerNovelId !== novelId);
+        deleteBtn.disabled = visibleTabs.length <= 1;
+    }
+
+    function renameActiveTab() {
+        const tab = getActiveTab();
+        if (!tab) return;
+        const title = window.prompt('タブ名を入力してください', tab.title);
+        if (title === null) return;
+        const normalizedTitle = title.trim();
+        if (!normalizedTitle) return;
+        tab.title = normalizedTitle.slice(0, 32);
+        saveTabs();
+        renderTabs();
+    }
+
+    function deleteActiveTab() {
+        const tab = getActiveTab();
+        if (!tab || getVisibleTabs().length <= 1) return;
+        const message = tab.shared
+            ? `共有タブ「${tab.title}」を削除すると、ほかの小説からも削除されます。よろしいですか？`
+            : `タブ「${tab.title}」を削除しますか？`;
+        if (!window.confirm(message)) return;
+
+        (tab.stateNovelIds || []).forEach(id => {
+            localStorage.removeItem(getStateKey(tab.id, id));
+        });
+        tabs = tabs.filter(item => item.id !== tab.id);
+        saveTabs();
+        const nextTab = getVisibleTabs()[0];
+        activeTabId = nextTab.id;
+        localStorage.setItem(getActiveTabKey(), activeTabId);
+        loadState(nextTab);
+        if (winEl) {
+            winEl.querySelector('#si-raw-textarea').value = state.rawText;
+            state.isOpen = true;
+            winEl.hidden = false;
+            if (state.view === 'process' && state.lines.length > 0) {
+                showProcessView();
+                renderProcess();
+            } else {
+                state.view = 'input';
+                showInputView();
+            }
+            renderTabs();
+            saveState();
+        }
     }
 
     function getSelectionRange() {
@@ -372,6 +593,15 @@
             </div>
 
             <div class="si-body">
+                <div class="si-tab-toolbar">
+                    <div class="si-tab-list" id="si-tab-list" role="tablist" aria-label="取込タブ"></div>
+                    <div class="si-tab-actions">
+                        <button type="button" class="mini-btn" id="si-add-tab-btn">＋</button>
+                        <button type="button" class="mini-btn" id="si-rename-tab-btn">名前</button>
+                        <button type="button" class="mini-btn" id="si-share-tab-btn"></button>
+                        <button type="button" class="mini-btn" id="si-delete-tab-btn">削除</button>
+                    </div>
+                </div>
                 <div class="si-input-view" id="si-input-view">
                     <div class="setting-label">文章を貼り付けるか、.txt ファイルを選択してください</div>
                     <textarea id="si-raw-textarea" class="si-textarea custom-scroll"></textarea>
@@ -413,12 +643,44 @@
         const startBtn = winEl.querySelector('#si-start-btn');
         const backBtn = winEl.querySelector('#si-back-btn');
         const skipBtn = winEl.querySelector('#si-skip-btn');
+        const addTabBtn = winEl.querySelector('#si-add-tab-btn');
+        const renameTabBtn = winEl.querySelector('#si-rename-tab-btn');
+        const shareTabBtn = winEl.querySelector('#si-share-tab-btn');
+        const deleteTabBtn = winEl.querySelector('#si-delete-tab-btn');
 
         rawTextarea.value = state.rawText || '';
+        renderTabs();
         rawTextarea.addEventListener('input', () => {
             state.rawText = rawTextarea.value;
             saveState();
         });
+
+        addTabBtn.addEventListener('click', () => {
+            saveState();
+            const tab = createTab();
+            tabs.push(tab);
+            saveTabs();
+            activeTabId = tab.id;
+            localStorage.setItem(getActiveTabKey(), activeTabId);
+            loadState(tab);
+            rawTextarea.value = '';
+            state.isOpen = true;
+            showInputView();
+            renderTabs();
+            saveState();
+        });
+
+        renameTabBtn.addEventListener('click', renameActiveTab);
+
+        shareTabBtn.addEventListener('click', () => {
+            const tab = getActiveTab();
+            if (!tab || (tab.shared && tab.ownerNovelId !== novelId)) return;
+            tab.shared = !tab.shared;
+            saveTabs();
+            renderTabs();
+        });
+
+        deleteTabBtn.addEventListener('click', deleteActiveTab);
 
         closeBtn.addEventListener('click', () => {
             winEl.hidden = true;
@@ -1090,7 +1352,8 @@
     window.ScriptImporter = {
         init(callbacks) {
             api = callbacks;
-            loadState();
+            novelId = String(api.getNovelId ? api.getNovelId() : 'default');
+            loadTabs();
             buildWindow();
         },
         open() {
