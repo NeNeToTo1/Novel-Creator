@@ -67,6 +67,56 @@
     overflow: hidden;
 }
 
+.si-tab-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.si-tab-list {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.si-tab {
+    flex: 0 0 auto;
+    max-width: 145px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 7px 7px 0 0;
+    background: var(--bg-card);
+    color: var(--text-sub);
+    font: inherit;
+    font-size: 10.5px;
+    cursor: pointer;
+}
+
+.si-tab.is-active {
+    border-color: var(--accent);
+    background: var(--accent-tint);
+    color: var(--text-main);
+}
+
+.si-tab-actions {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 4px;
+}
+
+.si-tab-actions .mini-btn {
+    padding: 4px 7px;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
 .si-input-view,
 .si-process-view {
     flex: 1;
