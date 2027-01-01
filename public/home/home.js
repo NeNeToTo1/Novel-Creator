@@ -42,6 +42,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const tagPresetsRow = document.getElementById('tag-presets-row');
     const tagCountHint = document.getElementById('tag-count-hint');
     const inputSynopsis = document.getElementById('input-synopsis');
+    const synopsisRichPreview = document.getElementById('synopsis-rich-preview');
+    if (window.TextFormatting) window.TextFormatting.init();
 
     const inputTitleFlow = document.getElementById('input-title-flow');
     const inputTitleShine = document.getElementById('input-title-shine');
@@ -930,6 +932,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         previewSubtitle.style.display = subtitleVal ? 'block' : 'none';
         previewAuthor.textContent = authorVal;
         previewGenre.textContent = genreVal;
+        if (synopsisRichPreview) {
+            const synopsis = inputSynopsis.value.trim();
+            synopsisRichPreview.hidden = !synopsis;
+            synopsisRichPreview.innerHTML = window.TextFormatting
+                ? window.TextFormatting.formatText(synopsis)
+                : '';
+        }
 
         const theme = window.AppTheme.applyTo(
             { color_config: cfg },

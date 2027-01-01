@@ -64,6 +64,60 @@ html {
     --header-height: clamp(44px, 6vh, 64px);
 }
 
+.text-format-toolbar {
+    position: fixed;
+    z-index: 10050;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px;
+    background: var(--bg-header);
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.text-format-toolbar[hidden] {
+    display: none;
+}
+
+.text-format-toolbar input[type="color"] {
+    width: 28px;
+    height: 28px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--bg-main);
+    cursor: pointer;
+}
+
+.text-format-btn {
+    min-height: 28px;
+    padding: 3px 8px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--bg-button);
+    color: var(--text-main);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.text-format-btn:disabled,
+.text-format-toolbar input:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.avatar-fallback-label {
+    display: block;
+    max-width: 80%;
+    overflow: visible;
+    white-space: nowrap;
+    line-height: 1;
+    text-align: center;
+}
+
 body {
     margin: 0;
     padding: 0;

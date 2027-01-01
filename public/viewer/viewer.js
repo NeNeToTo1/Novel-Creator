@@ -1277,8 +1277,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         pauseAutoForOverlay();
 
         const color = char.themeColor || '#818cf8';
-        const shortText = getShortLabel(char.chatName || char.name, '主');
-
         cutinOverlay.style.setProperty('--char-color', color);
         cutinBgMark.style.borderColor = hexToRgba(color, 0.22);
         cutinAvatarSlot.style.borderColor = color;
@@ -1295,14 +1293,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         } else {
             cutinAvatarSlot.style.backgroundImage = 'none';
             cutinAvatarSlot.classList.remove('has-img');
-            cutinAvatarSlot.innerHTML = `<span>${escapeHtml(shortText)}</span>`;
+            if (window.TextFormatting) {
+                window.TextFormatting.fitLabel(cutinAvatarSlot, char.chatName || char.name || '人');
+            } else {
+                cutinAvatarSlot.textContent = char.chatName || char.name || '人';
+            }
             cutinAvatarSlot.onclick = null;
         }
 
-        cutinTitleTag.textContent = char.titleTag || '肩書き';
+        cutinTitleTag.innerHTML = formatRichText(char.titleTag || '肩書き');
         cutinTitleTag.style.borderLeftColor = color;
         cutinName.textContent = char.name || '名前未定';
-        cutinAlias.textContent = char.alias || '役割';
+        cutinAlias.innerHTML = formatRichText(char.alias || '役割');
         cutinAlias.style.color = color;
 
         cutinProfileGrid.innerHTML = char.profileFields

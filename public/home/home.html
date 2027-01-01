@@ -135,7 +135,8 @@
 
                     <div class="form-group synopsis-group">
                         <label>あらすじ</label>
-                        <textarea id="input-synopsis" placeholder="作品のあらすじを入力..."></textarea>
+                        <textarea id="input-synopsis" data-rich-text placeholder="作品のあらすじを入力..."></textarea>
+                        <div id="synopsis-rich-preview" class="synopsis-rich-preview" hidden></div>
                     </div>
                 </div>
             </section>
@@ -239,6 +240,7 @@
     </div>
 
     <script src="/components/load-components.js"></script>
+    <script src="/components/text-formatting.js"></script>
     <script src="home.js"></script>
 </body>
 

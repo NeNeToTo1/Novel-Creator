@@ -869,6 +869,11 @@
     overflow: hidden;
 }
 
+.introduce-char-img-slot > .avatar-fallback-label {
+    overflow: hidden;
+    text-overflow: clip;
+}
+
 .introduce-text-group {
     display: flex;
     flex-direction: column;

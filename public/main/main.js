@@ -669,7 +669,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <span class="menu-meta-tag" style="color: ${palette.genre}; background-color: ${palette.genreBg};">${escapeHtml(novel.status || '未執筆')}</span>
                 </div>
                 ${tagsHtml}
-                ${novel.synopsis ? `<p class="menu-selected-synopsis">${escapeHtml(novel.synopsis)}</p>` : ''}
+                ${novel.synopsis ? `<p class="menu-selected-synopsis">${window.TextFormatting ? window.TextFormatting.formatText(novel.synopsis) : escapeHtml(novel.synopsis)}</p>` : ''}
             </div>
 
             <div class="menu-action-list">
