@@ -881,6 +881,200 @@ app.get('/api/novels/:novelId/script', requireAuth, async (req, res) => {
     }
 });
 
+app.post('/api/novels/:novelId/chapters/:chapterId/move', requireAuth, async (req, res) => {
+    const sourceNovelId = Number(req.params.novelId);
+    const { chapterId } = req.params;
+    const targetNovelIdInput = req.body?.targetNovelId;
+    const targetNovelId = Number(targetNovelIdInput);
+
+    if (
+        !Number.isSafeInteger(sourceNovelId) ||
+        sourceNovelId <= 0 ||
+        !['string', 'number'].includes(typeof targetNovelIdInput) ||
+        !Number.isSafeInteger(targetNovelId) ||
+        targetNovelId <= 0 ||
+        targetNovelId === sourceNovelId
+    ) {
+        return res.status(400).json({ error: '移動先の小説を選択してください' });
+    }
+
+    let transaction;
+    try {
+        transaction = await db.transaction('write');
+        const sourceResult = await transaction.execute({
+            sql: 'SELECT id, script_data FROM novels WHERE id = ? AND user_id = ? AND is_deleted = 0',
+            args: [sourceNovelId, req.user.id]
+        });
+        const targetResult = await transaction.execute({
+            sql: 'SELECT id, script_data FROM novels WHERE id = ? AND user_id = ? AND is_deleted = 0',
+            args: [targetNovelId, req.user.id]
+        });
+        const sourceNovel = sourceResult.rows[0];
+        const targetNovel = targetResult.rows[0];
+
+        if (!sourceNovel || !targetNovel) {
+            await transaction.rollback();
+            transaction = null;
+            return res.status(404).json({ error: '移動元または移動先の小説が見つかりません' });
+        }
+
+        const sourceScript = JSON.parse(sourceNovel.script_data || '{"chapters":[]}');
+        const targetScript = JSON.parse(targetNovel.script_data || '{"chapters":[]}');
+        const sourceChapters = Array.isArray(sourceScript.chapters) ? sourceScript.chapters : [];
+        const targetChapters = Array.isArray(targetScript.chapters) ? targetScript.chapters : [];
+        const chapterIndex = sourceChapters.findIndex(
+            chapter => String(chapter.id) === String(chapterId)
+        );
+
+        if (chapterIndex < 0) {
+            await transaction.rollback();
+            transaction = null;
+            return res.status(404).json({ error: '移動する章が見つかりません' });
+        }
+
+        const [chapter] = sourceChapters.splice(chapterIndex, 1);
+        const referencedCharacterIds = new Set();
+        const collectCharacterIds = value => {
+            if (Array.isArray(value)) {
+                value.forEach(collectCharacterIds);
+                return;
+            }
+            if (!value || typeof value !== 'object') return;
+            for (const [key, nestedValue] of Object.entries(value)) {
+                if (
+                    (key === 'character_id' || key === 'characterId') &&
+                    nestedValue !== null &&
+                    nestedValue !== undefined &&
+                    nestedValue !== ''
+                ) {
+                    referencedCharacterIds.add(String(nestedValue));
+                }
+                collectCharacterIds(nestedValue);
+            }
+        };
+        collectCharacterIds(chapter);
+
+        const sourceCharactersResult = await transaction.execute({
+            sql: 'SELECT * FROM characters WHERE novel_id = ?',
+            args: [sourceNovelId]
+        });
+        const targetCharactersResult = await transaction.execute({
+            sql: 'SELECT * FROM characters WHERE novel_id = ?',
+            args: [targetNovelId]
+        });
+        const sourceCharactersById = new Map(
+            sourceCharactersResult.rows.map(character => [String(character.id), character])
+        );
+        const targetCharacters = [...targetCharactersResult.rows];
+        const characterIdMap = new Map();
+
+        for (const characterId of referencedCharacterIds) {
+            const sourceCharacter = sourceCharactersById.get(characterId);
+            if (!sourceCharacter) {
+                await transaction.rollback();
+                transaction = null;
+                return res.status(400).json({
+                    error: '章に移動元の小説で見つからないキャラクター参照があります'
+                });
+            }
+
+            const sourceNames = [sourceCharacter.name, sourceCharacter.chat_name]
+                .filter(name => typeof name === 'string' && name.trim());
+            let targetCharacter = targetCharacters.find(character =>
+                character.type === sourceCharacter.type &&
+                [character.name, character.chat_name]
+                    .some(name => sourceNames.includes(name))
+            );
+
+            if (!targetCharacter) {
+                const insertResult = await transaction.execute({
+                    sql: `
+                        INSERT INTO characters (
+                            novel_id, type, name, chat_name, chat_side, theme_color,
+                            avatar_image, memo, has_cutin, title_tag, alias,
+                            age, gender, birthday, blood, height, weight, custom_sections
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    `,
+                    args: [
+                        targetNovelId,
+                        sourceCharacter.type,
+                        sourceCharacter.name,
+                        sourceCharacter.chat_name,
+                        sourceCharacter.chat_side,
+                        sourceCharacter.theme_color,
+                        sourceCharacter.avatar_image || '',
+                        sourceCharacter.memo || '',
+                        sourceCharacter.has_cutin,
+                        sourceCharacter.title_tag || '',
+                        sourceCharacter.alias || '',
+                        sourceCharacter.age || '',
+                        sourceCharacter.gender || '',
+                        sourceCharacter.birthday || '',
+                        sourceCharacter.blood || '',
+                        sourceCharacter.height || '',
+                        sourceCharacter.weight || '',
+                        sourceCharacter.custom_sections || '[]'
+                    ]
+                });
+                targetCharacter = {
+                    id: Number(insertResult.lastInsertRowid),
+                    type: sourceCharacter.type,
+                    name: sourceCharacter.name,
+                    chat_name: sourceCharacter.chat_name
+                };
+                targetCharacters.push(targetCharacter);
+            }
+
+            characterIdMap.set(characterId, targetCharacter.id);
+        }
+
+        const remapCharacterIds = value => {
+            if (Array.isArray(value)) {
+                value.forEach(remapCharacterIds);
+                return;
+            }
+            if (!value || typeof value !== 'object') return;
+            for (const [key, nestedValue] of Object.entries(value)) {
+                if (key === 'character_id' || key === 'characterId') {
+                    const mappedId = characterIdMap.get(String(nestedValue));
+                    if (mappedId !== undefined) value[key] = mappedId;
+                } else {
+                    remapCharacterIds(nestedValue);
+                }
+            }
+        };
+        remapCharacterIds(chapter);
+        chapter.id = `ch_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+        targetChapters.push(chapter);
+
+        const updateSource = await transaction.execute({
+            sql: 'UPDATE novels SET script_data = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?',
+            args: [JSON.stringify({ chapters: sourceChapters }), sourceNovelId, req.user.id]
+        });
+        const updateTarget = await transaction.execute({
+            sql: 'UPDATE novels SET script_data = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?',
+            args: [JSON.stringify({ chapters: targetChapters }), targetNovelId, req.user.id]
+        });
+        if (updateSource.rowsAffected === 0 || updateTarget.rowsAffected === 0) {
+            throw new Error('小説のスクリプトを更新できませんでした');
+        }
+
+        await transaction.commit();
+        transaction = null;
+        res.json({ success: true, sourceChapters });
+    } catch (error) {
+        if (transaction) {
+            try {
+                await transaction.rollback();
+            } catch (rollbackError) {
+                console.error('章移動のロールバックに失敗しました:', rollbackError);
+            }
+        }
+        console.error('章の小説間移動エラー:', error);
+        res.status(500).json({ error: '章を移動できませんでした' });
+    }
+});
+
 app.put('/api/novels/:novelId/script', requireAuth, async (req, res) => {
     try {
         const chapters = Array.isArray(req.body.chapters) ? req.body.chapters : [];

@@ -52,6 +52,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const selectMoveTarget = document.getElementById('select-move-target')
   const cancelMoveChapterBtn = document.getElementById('cancel-move-chapter-btn')
   const confirmMoveChapterBtn = document.getElementById('confirm-move-chapter-btn')
+  const selectMoveNovel = document.getElementById('select-move-novel')
+  const moveChapterToNovelBtn = document.getElementById('move-chapter-to-novel-btn')
   const deleteChapterBtn = document.getElementById('delete-chapter-btn')
 
   const titleScreenEditor = document.getElementById('title-screen-editor')
@@ -276,6 +278,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let draftBgImage = ''
   let draftIllustImage = ''
   let saveTimer = null
+  let saveInFlight = Promise.resolve(true)
   let draggedItemId = null
   let draggedChapterId = null
   let draggedRouteInfo = null
@@ -700,17 +703,31 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   async function saveScriptNow () {
-    if (!novelId) return
+    if (!novelId) return false
     clearTimeout(saveTimer)
+    let body
     try {
-      await fetch(`/api/novels/${encodeURIComponent(novelId)}/script`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chapters })
-      })
+      body = JSON.stringify({ chapters })
     } catch (e) {
-      console.error('保存エラー:', e)
+      console.error('保存データの作成に失敗しました:', e)
+      return false
     }
+
+    saveInFlight = saveInFlight.then(async () => {
+      try {
+        const response = await fetch(`/api/novels/${encodeURIComponent(novelId)}/script`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body
+        })
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        return true
+      } catch (e) {
+        console.error('保存エラー:', e)
+        return false
+      }
+    })
+    return saveInFlight
   }
 
   function scheduleScriptSave () {
@@ -4720,7 +4737,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (addChapterBtn) addChapterBtn.addEventListener('click', createNewChapter)
 
   if (moveChapterBtn && moveChapterPopover && selectMoveTarget) {
-    moveChapterBtn.addEventListener('click', () => {
+    moveChapterBtn.addEventListener('click', async () => {
       selectMoveTarget.innerHTML = ''
       chapters.forEach((c, idx) => {
         const opt = document.createElement('option')
@@ -4730,6 +4747,37 @@ document.addEventListener('DOMContentLoaded', async () => {
         selectMoveTarget.appendChild(opt)
       })
       moveChapterPopover.hidden = !moveChapterPopover.hidden
+      if (moveChapterPopover.hidden || !selectMoveNovel) return
+
+      selectMoveNovel.disabled = true
+      selectMoveNovel.innerHTML = '<option value="">読み込み中...</option>'
+      try {
+        const response = await fetch('/api/novels')
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        const novels = await response.json()
+        const targets = novels.filter(
+          item => String(item.id) !== String(novelId) && !Number(item.is_deleted)
+        )
+        selectMoveNovel.innerHTML = ''
+        if (targets.length === 0) {
+          const option = document.createElement('option')
+          option.value = ''
+          option.textContent = '移動先の小説がありません'
+          selectMoveNovel.appendChild(option)
+        } else {
+          targets.forEach(item => {
+            const option = document.createElement('option')
+            option.value = item.id
+            option.textContent = item.title || '無題の小説'
+            selectMoveNovel.appendChild(option)
+          })
+        }
+        selectMoveNovel.disabled = targets.length === 0
+      } catch (error) {
+        console.error('移動先の小説を取得できませんでした:', error)
+        selectMoveNovel.innerHTML = '<option value="">小説一覧を取得できませんでした</option>'
+        notifyToast('移動先の小説を読み込めませんでした')
+      }
     })
   }
   if (cancelMoveChapterBtn && moveChapterPopover) {
@@ -4751,6 +4799,74 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderAll()
       }
       moveChapterPopover.hidden = true
+    })
+  }
+
+  if (moveChapterToNovelBtn && selectMoveNovel) {
+    moveChapterToNovelBtn.addEventListener('click', async () => {
+      const chapter = chapters.find(
+        item => String(item.id) === String(activeChapterId)
+      )
+      const targetNovel = selectMoveNovel.selectedOptions[0]
+      if (!chapter || !targetNovel || !selectMoveNovel.value) return
+
+      const targetNovelId = selectMoveNovel.value
+      const confirmed = confirm(
+        `「${chapter.title || '章'}」を「${targetNovel.textContent}」へ移動します。\n現在の小説からは削除されます。よろしいですか？`
+      )
+      if (!confirmed) return
+
+      const fromIdx = chapters.findIndex(
+        item => String(item.id) === String(activeChapterId)
+      )
+      const originalButtonText = moveChapterToNovelBtn.textContent
+      const wasBodyInert = document.body.inert
+      moveChapterToNovelBtn.disabled = true
+      moveChapterToNovelBtn.textContent = '移動中…'
+      document.body.inert = true
+      stopAutoplay(true)
+
+      try {
+        const saved = await saveScriptNow()
+        if (!saved) {
+          notifyToast('保存できなかったため、章の移動を中止しました')
+          return
+        }
+
+        const response = await fetch(
+          `/api/novels/${encodeURIComponent(novelId)}/chapters/${encodeURIComponent(activeChapterId)}/move`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ targetNovelId })
+          }
+        )
+        const result = await response.json()
+        if (!response.ok) {
+          throw new Error(result.error || '章を移動できませんでした')
+        }
+
+        chapters = normalizeChapters(result.sourceChapters)
+        const nextChapter = chapters[Math.min(fromIdx, chapters.length - 1)]
+        activeChapterId = nextChapter ? nextChapter.id : null
+        activeView = activeChapterId ? 'chapter' : 'title'
+        branchStack = []
+        clearMultiSelection()
+        selectedItemId = null
+        undoStack = []
+        redoStack = []
+        updateHistoryButtons()
+        moveChapterPopover.hidden = true
+        renderAll()
+        notifyToast(`「${chapter.title || '章'}」を「${targetNovel.textContent}」へ移動しました`)
+      } catch (error) {
+        console.error('章の移動に失敗しました:', error)
+        notifyToast(error.message || '章を移動できませんでした')
+      } finally {
+        document.body.inert = wasBodyInert
+        moveChapterToNovelBtn.disabled = false
+        moveChapterToNovelBtn.textContent = originalButtonText
+      }
     })
   }
 
@@ -5219,6 +5335,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     typeof window.ScriptImporter.init === 'function'
   ) {
     window.ScriptImporter.init({
+      getNovelId: () => novelId,
       getCharacters: () => characters,
       getChapters: () => chapters,
       appendItem: item => {

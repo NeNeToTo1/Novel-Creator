@@ -1888,12 +1888,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                     textTarget = bubble;
 
                     if (block.isThought) {
+                        bubble.style.backgroundColor = hexToRgba(color, 0.08);
+                        bubble.style.border = `1px dashed ${hexToRgba(color, 0.45)}`;
+                        bubble.style.color = '#cbd5e1';
+                        bubble.style.fontStyle = 'italic';
+                    } else {
                         bubble.style.backgroundColor = hexToRgba(color, 0.25);
                         bubble.style.border = `1px solid ${hexToRgba(color, 0.55)}`;
-                        bubble.style.color = '#e2e8f0';
-                    } else {
-                        bubble.style.backgroundColor = color;
-                        bubble.style.color = '#ffffff';
+                        bubble.style.color = '#f1f5f9';
+                        bubble.style.fontStyle = 'normal';
                     }
 
                     content.appendChild(bubble);
