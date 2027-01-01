@@ -642,6 +642,21 @@
     line-height: 1.7;
 }
 
+.synopsis-rich-preview {
+    flex: 0 0 auto;
+    max-height: 28%;
+    overflow-y: auto;
+    margin-top: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-sub);
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 .preview-wrapper {
     flex: 1;
     display: flex;

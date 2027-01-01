@@ -1,4 +1,6 @@
 document.addEventListener('DOMContentLoaded', async () => {
+    if (window.TextFormatting) window.TextFormatting.init();
+
     const params = new URLSearchParams(window.location.search);
     const novelId = params.get('id');
 
@@ -261,8 +263,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    document.addEventListener('focusout', () => {
+    document.addEventListener('focusout', (event) => {
+        if (event.relatedTarget && event.relatedTarget.closest?.('#text-format-toolbar')) return;
         pendingHistorySnapshot = null;
+    });
+    document.addEventListener('text-formatting:beforechange', () => {
+        if (!pendingHistorySnapshot) pendingHistorySnapshot = JSON.stringify(characters);
     });
 
     function getCircleDiameter() {
@@ -573,13 +579,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         return item;
     }
 
-    function renderAvatarSlot(el, imageSrc, fallbackText) {
+    function renderAvatarSlot(el, imageSrc, fallbackText, fitFallback = false) {
         if (imageSrc) {
             el.style.backgroundImage = `url("${imageSrc}")`;
             el.textContent = '';
         } else {
             el.style.backgroundImage = 'none';
-            el.textContent = fallbackText;
+            if (fitFallback && window.TextFormatting) {
+                window.TextFormatting.fitLabel(el, fallbackText);
+            } else {
+                el.textContent = fallbackText;
+            }
         }
     }
 
@@ -595,6 +605,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             const titleInput = document.createElement('input');
             titleInput.type = 'text';
+            titleInput.dataset.richText = 'true';
             titleInput.className = 'section-title-input';
             titleInput.value = sec.title || '';
             titleInput.placeholder = '見出し';
@@ -631,6 +642,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 const itemNameInput = document.createElement('input');
                 itemNameInput.type = 'text';
+                itemNameInput.dataset.richText = 'true';
                 itemNameInput.className = 'item-name-input';
                 itemNameInput.value = item.name || '';
                 itemNameInput.placeholder = '項目名';
@@ -657,6 +669,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 });
 
                 const descInput = document.createElement('textarea');
+                descInput.dataset.richText = 'true';
                 descInput.className = 'item-desc-input';
                 descInput.rows = 2;
                 descInput.value = item.desc || '';
@@ -833,14 +846,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         cutinCanvas.style.setProperty('--char-theme-color', color);
         cutinBgMark.style.borderColor = hexToRgba(color, 0.22);
-        renderAvatarSlot(cutinAvatarSlot, char.avatar_image, shortText);
+        renderAvatarSlot(cutinAvatarSlot, char.avatar_image, baseName, true);
         cutinAvatarSlot.style.borderColor = color;
         cutinAvatarSlot.style.boxShadow = `0 0 22px ${hexToRgba(color, 0.55)}`;
 
-        cutinTitleTag.textContent = char.title_tag || '肩書き';
+        cutinTitleTag.innerHTML = formatRubyText(char.title_tag || '肩書き');
         cutinTitleTag.style.borderLeftColor = color;
         cutinName.textContent = char.name || '名前未定';
-        cutinAlias.textContent = char.alias || '役割';
+        cutinAlias.innerHTML = formatRubyText(char.alias || '役割');
         cutinAlias.style.color = color;
 
         const profileItems = [
@@ -889,6 +902,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function formatRubyText(str) {
+        if (window.TextFormatting) return window.TextFormatting.formatText(str);
         return escapeHtml(str).replace(/[｜|]([^｜|《》\n]+)《([^《》\n]+)》/g, '<ruby>$1<rt>$2</rt></ruby>');
     }
 

@@ -1300,6 +1300,11 @@ body {
     overflow: hidden;
 }
 
+.introduce-char-img-slot > .avatar-fallback-label {
+    overflow: hidden;
+    text-overflow: clip;
+}
+
 .introduce-char-img-slot.has-img {
     cursor: zoom-in;
 }

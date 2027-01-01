@@ -1144,7 +1144,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
       } else {
         pvCutinAvatar.style.backgroundImage = 'none'
-        pvCutinAvatar.textContent = getShortLabel(char.name, '人')
+        if (window.TextFormatting) {
+          window.TextFormatting.fitLabel(pvCutinAvatar, char.chat_name || char.name || '人')
+        } else {
+          pvCutinAvatar.textContent = char.chat_name || char.name || '人'
+        }
         pvCutinAvatar.classList.remove('has-img')
         pvCutinAvatar.onclick = null
       }
@@ -1152,12 +1156,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     if (pvCutinTitleTag) {
-      pvCutinTitleTag.textContent = char.title_tag || '肩書き'
+      pvCutinTitleTag.innerHTML = formatRubyText(char.title_tag || '肩書き')
       pvCutinTitleTag.style.borderLeftColor = color
     }
     if (pvCutinName) pvCutinName.textContent = char.name || '名前未定'
     if (pvCutinAlias) {
-      pvCutinAlias.textContent = char.alias || '役割'
+      pvCutinAlias.innerHTML = formatRubyText(char.alias || '役割')
       pvCutinAlias.style.color = color
     }
 

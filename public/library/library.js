@@ -940,7 +940,11 @@ document.addEventListener('DOMContentLoaded', () => {
     synopsisLabel.textContent = 'あらすじ'
     const synopsis = document.createElement('p')
     synopsis.className = 'menu-selected-synopsis'
-    synopsis.textContent = novel.synopsis || 'あらすじは登録されていません。'
+    if (novel.synopsis && window.TextFormatting) {
+      synopsis.innerHTML = window.TextFormatting.formatText(novel.synopsis)
+    } else {
+      synopsis.textContent = novel.synopsis || 'あらすじは登録されていません。'
+    }
 
     const tagsHeading = document.createElement('h3')
     tagsHeading.className = 'library-sidebar-heading'
